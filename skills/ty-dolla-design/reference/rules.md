@@ -58,5 +58,6 @@ Do not collect these into a bundle. Stop and tell the person:
 ## Evidence, not claims
 
 - A stage is `done` only with evidence in `progress.md`: result file paths, the observed state, the number of open questions, commit hashes.
+- After you change a fix-list row or a field in `progress.md`, print that row or field from the file and check that it holds what you meant, commit hashes included, before the next item and before you report it. An edit that matched nothing changed nothing and says nothing. If the row is not what you meant, correct it, then correct `progress.md` from the row.
 - Use only the status words that `reference/` defines for each field.
 - Keep a skill's own scores and severity marks as written. Do not convert them to a common scale.
