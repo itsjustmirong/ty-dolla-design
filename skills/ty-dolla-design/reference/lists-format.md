@@ -14,7 +14,7 @@ All three are Markdown tables, one row per item, columns in this order. Tools re
 | change | property: current value -> approved value |
 | pages | pages affected |
 | affects | tokens, selectors and source rules it touches; used to hold entangled items |
-| approved_in | the bundle and round that approved it (`2.1`), or empty |
+| approved_in | the bundle and round that approved it (`2.1`; after "fix now" also the bundle 3 round, `2.1, 3.1`), or empty |
 | status | `pending` / `approved` / `fixed` / `held` / `left-as-is` / `solved-in-common` / `looks-common` |
 | commit | commit hash once fixed; for `held`, the commit and its revert |
 

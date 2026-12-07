@@ -42,6 +42,7 @@ Questions for the person are collected into bundles. Do not ask one at a time. A
 - Right after each commit, before the next item, compare the diff with the item's fields in the fix list: files, selectors, properties, values, pages.
 - A changed CSS file acts on every page that loads it, not only the item's `pages`. On each such page, check what the changed lines did before this commit; a changed element on a page outside `pages` fails the comparison.
 - Before holding for an effect outside `affects`, identify a page, an element on it, and the CSS rule that shows how this diff changes that element, each with its line.
+- A changed shared value (a custom property, or a value several rules use) can change every element that uses it. If an element's own styling changes through that value and the item's `change`, `selectors` or `affects` does not name the element, the comparison fails, even if the change looks harmless; name that element in the hold reason. The value's name alone does not name an element, and neither does an ancestor selector.
 - If the comparison fails, undo it with `git revert --no-edit <hash>` (history stays), set the item to `held` with the reason, and record both hashes.
 - Also hold every item whose "affects" overlaps a held item's. If you cannot tell, stop.
 - Continue with the other items. Held items go to the next bundle.
