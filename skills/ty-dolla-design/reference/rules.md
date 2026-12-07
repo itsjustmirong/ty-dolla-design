@@ -40,6 +40,7 @@ Questions for the person are collected into bundles. Do not ask one at a time. A
 - Make each change fresh against the current branch. Do not stack patches made earlier.
 - One approved item, one commit, with the item ID first in the message (`C03: ...`). Instruct the change narrowly, for example: "Decision D07: only the underline style of text links, to the approved value. Affected pages: news, team."
 - Right after each commit, before the next item, compare the diff with the item's fields in the fix list: files, selectors, properties, values, pages.
+- Before holding for an effect outside `affects`, identify a page, an element on it, and the CSS rule that shows how this diff changes that element, each with its line.
 - If the comparison fails, undo it with `git revert --no-edit <hash>` (history stays), set the item to `held` with the reason, and record both hashes.
 - Also hold every item whose "affects" overlaps a held item's. If you cannot tell, stop.
 - Continue with the other items. Held items go to the next bundle.
