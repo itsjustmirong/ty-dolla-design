@@ -18,9 +18,9 @@ Reply in the language the user writes in. Inside `audit/`, write prose in that l
 
 1. Read `reference/rules.md`. It applies to every stage.
 2. Read `audit/progress.md` in the site repository. If it is missing, start at stage 0. A `DESIGN.md` that already exists is treated as a draft.
-3. Run the resume check (`reference/progress-format.md`). If evidence for a `done` stage is missing, set that stage back to `in-progress` and say so.
+3. Open `reference/progress-format.md` and run its resume check, whatever the current stage's status, `waiting-for-person` included. If evidence for a `done` stage is missing, set that stage back to `in-progress` and say so.
 4. Say in one line where things stand: "Stage N: <name>. Next: <one action>."
-5. If the current stage is `waiting-for-person` and the message holds no answer, show the sent bundle again from `audit/` and change nothing. Do not send it as a new bundle.
+5. If, after the resume check, the current stage is still `waiting-for-person` and the message holds no answer, show the sent bundle again from `audit/`, keep what the resume check changed, and change nothing else. Do not send it as a new bundle.
 6. Open only the current stage file from the table below and the card named in `progress.md`. Do not open other stage files.
 7. Do the stage. Write `audit/progress.md` last.
 8. End the turn with exactly one of the following. A done phrase is the last line, even after a long summary; it may be translated into the user's language if `/clear` and the stage number or page id stay as they are. Tools read `audit/`, not this phrase.
