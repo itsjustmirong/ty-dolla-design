@@ -1,0 +1,70 @@
+# Progress record: `audit/progress.md`
+
+The progress record is the skill's memory. Read it first, write it last. The file starts with one fenced `yaml` code block; tools read only that block. Notes for people go below it.
+
+```yaml
+format: 1
+mode: manual                     # manual (automatic mode comes later)
+stage: 2                         # current stage, 0..7
+next: "Send bundle 1"            # one action
+branch: ty-dolla-design
+base_branch: main                # the default branch the work branch was made from
+pictures: off                    # decision screen pictures: off in 0.1 (a test condition)
+stages:                          # one entry per stage
+  "0": done                      # pending | in-progress | waiting-for-person | done
+  "1": done
+  "2": waiting-for-person
+  "3": pending
+  "4": pending
+  "5": pending
+  "6": pending
+  "7": pending
+judge:
+  skill: none                    # skill name, none (general model), or person (decides from the tables)
+  card: cards/no-skill.md
+  version: ""                    # version or commit of the skill; fixed until the end
+  approved: false                # true after bundle 1
+environment:
+  model: ""
+  os: ""
+  hooks: []                      # each: {name, runs_on, choice: off-during-fixing | on-remarks-as-findings | pending}
+  outside_writers: []            # connected tools that can write outside (tickets, wikis, chat)
+pages:
+  - id: home
+    path: index.html
+    states: [default]            # representative states looked at
+    mobile: unchecked            # checked | unchecked
+    unchecked_reason: ""         # why a state or mobile could not be looked at
+    check: pending               # pending | checked | awaiting-answer
+    fix: pending                 # pending | fixed | held | none
+bundles:
+  "1": pending                   # pending | sent | ask-back-sent | answered
+  "2": pending
+  "3": pending
+evidence:
+  - stage: 0
+    files: [audit/progress.md]
+    commits: []
+    open_questions: 0
+    observed: "clean tree on ty-dolla-design; pages listed"
+```
+
+## Write order
+
+1. Write result files (`audit/...`).
+2. Commit, if the stage commits.
+3. Write `progress.md` last, with the evidence of steps 1 and 2.
+
+If a session ends between 1 and 3, the resume check finds the gap.
+
+## Resume check
+
+For each stage marked `done`:
+- Every path in its `evidence.files` exists and is not empty.
+- Every hash in its `evidence.commits` exists on the branch.
+- `open_questions` matches the `open` entries in `audit/questions.md`.
+- Stages 5 and 6: every `fixed` item has its commit; every `held` item has its revert commit.
+
+For stage 5 or 6 while it is `in-progress`, before picking the next item: for every approved item, look for a commit whose message starts with its ID. A commit found but the item not marked `fixed` or `held`: compare that commit now and record the result. Never apply an item twice.
+
+If any check fails, set that stage to `in-progress`, say what is missing, and redo only the missing part.

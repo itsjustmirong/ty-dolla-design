@@ -1,0 +1,56 @@
+---
+name: ty-dolla-design
+description: Tidies the design consistency of an existing website over several sessions. Records the direction a design skill set, turns approved decisions into DESIGN.md, checks pages against it, and fixes only what a person approved. Use when an existing site's colors, type, spacing or components have drifted apart. Not for redesigns, new designs from scratch, or one or two small fixes.
+argument-hint: "[stage] [page]"
+---
+
+# ty-dolla-design
+
+A procedure skill. It keeps the order of work, the records, and the safety rules. It does not judge whether a design is good: that judgment comes from the chosen design skill, from DESIGN.md, or from the person.
+
+Status: version 0.1, manual mode for an existing site. Automatic mode, the picture decision screen, and the new-site path come later.
+
+## Language
+
+Reply in the language the user writes in. Inside `audit/`, write prose in that language too, but keep field names, IDs and status words in English exactly as `reference/` defines them, so files stay machine-readable. Tools should read `audit/`, not the chat.
+
+## Every run, in this order
+
+1. Read `reference/rules.md`. It applies to every stage.
+2. Read `audit/progress.md` in the site repository. If it is missing, start at stage 0. A `DESIGN.md` that already exists is treated as a draft.
+3. Run the resume check (`reference/progress-format.md`). If evidence for a `done` stage is missing, set that stage back to `in-progress` and say so.
+4. Say in one line where things stand: "Stage N: <name>. Next: <one action>."
+5. Open only the current stage file from the table below and the card named in `progress.md`. Do not open other stage files.
+6. Do the stage. Write `audit/progress.md` last.
+7. End the turn with exactly one of:
+   - Stage done: "Stage N done. Run `/clear`, then run this skill again."
+   - Part of a stage done (stage 4 page, stage 5 or 6 item batch): "Page <id> done. Run `/clear`, then run this skill again."
+   - A person must answer: the bundle message, and nothing after it.
+   - A stop: what happened, and what the person can do.
+
+## Stages
+
+| Stage | File | Changes source? |
+|---|---|---|
+| 0 Setup | `steps/0-setup.md` | No |
+| 1 Diagnose | `steps/1-diagnose.md` | No |
+| 2 Decide (bundle 1) | `steps/2-decide.md` | No |
+| 3 Standard | `steps/3-standard.md` | DESIGN.md and CLAUDE.md only |
+| 4 Check pages (bundle 2) | `steps/4-check.md` | No |
+| 5 Common fixes | `steps/5-common-fixes.md` | Yes, approved items only |
+| 6 Page fixes | `steps/6-page-fixes.md` | Yes, approved items only |
+| 7 Final check (bundle 3) | `steps/7-final.md` | No |
+
+## Arguments
+
+- No argument: continue from `progress.md`.
+- `4 home`: run stage 4 for the page `home` only. Refuse a stage whose earlier stages are not `done`, and say which one is missing.
+
+## Files
+
+- `reference/rules.md`: rules for every stage.
+- `reference/progress-format.md`: the progress record and the resume check.
+- `reference/decisions-format.md`: the decision list (`audit/decisions.json`).
+- `reference/lists-format.md`: fix lists and the question list.
+- `reference/findings-format.md`: how to write down what a design skill reported.
+- `cards/`: one card per design skill call. `cards/no-skill.md` is used when no design skill judges. `cards/_template.md` is the form for future cards.
