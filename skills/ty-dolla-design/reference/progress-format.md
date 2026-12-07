@@ -67,7 +67,9 @@ For each stage marked `done`:
 - `open_questions` matches the `open` entries in `audit/questions.md`.
 - Stages 5 and 6: every `fixed` item has its commit; every `held` item has its revert commit.
 
-For stage 5 or 6 while it is `in-progress`, before picking the next item: for every approved item, look for a commit whose message starts with its ID. A commit found but the item not marked `fixed` or `held`: compare that commit now and record the result. Never apply an item twice.
+For stages 5 and 6, whatever their status, before anything else: for every item in `common.md` and the page fix tables, find the latest fix commit (not a revert) whose message starts with its ID. If its hash is not in the item's `commit` column and a later commit already reverts it, record the item `held` with both hashes. If its hash is not in the column and nothing reverts it, it is an unrecorded fix: compare it now and record the result (`fixed`, or revert and `held`), whatever the item's status was. Never apply an item twice. If any item was recorded this way, set that stage to `in-progress` and `stage:` to its number; if stage 7 was `waiting-for-person`, set stage 7 and bundle 3 back to `pending`, so the new `HEAD` is previewed and bundle 3 is sent again.
+
+If stage 7 is `waiting-for-person` and either no previewed commit is recorded or the most recently recorded one is not the tip of the work branch, set stage 7 and bundle 3 back to `pending` and do not apply any answer to the old bundle 3; preview the tip and send bundle 3 again.
 
 If any check fails, set that stage to `in-progress`, say what is missing, and redo only the missing part.
 
