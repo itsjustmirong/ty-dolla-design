@@ -9,9 +9,9 @@
 ## Branch, git and `audit/`
 
 - Work on one branch, `ty-dolla-design`, made from the default branch (`main` or `master`). Never commit to the default branch.
-- `audit/` is never committed. Stage 0 adds it to `.git/info/exclude`, so it stays out of the site and out of any merge.
+- `audit/` is never committed. Stage 0 creates `audit/.gitignore` containing the single line `*`, so git ignores `audit/` and that file. Do not edit files under `.git/` or the repository's own `.gitignore` for this. Never run `git add -f`, `git clean -x` or `-X`, or `git stash -a` / `--all`: they would commit or remove the records. Before any commit or merge, `git ls-files -- audit/` must be empty.
 - Push and merge to the default branch only after an explicit "yes" to that exact action in bundle 3.
-- Read-only stages (0, 1, 2, 4, 7): before the stage, the working tree must be clean apart from `audit/`. Save `HEAD` and the output of `git status --porcelain --ignored`. After the stage, compare both again; any new or changed path outside `audit/` and the card's "Side effects" paths, or a moved `HEAD`, means stop and tell the person what changed. Limit: changes inside files that were already ignored before the stage are not seen.
+- Read-only stages (0, 1, 2, 4, 7): before the stage, the working tree must be clean apart from `audit/`. Save `HEAD` and the output of `git status --porcelain --ignored`. After the stage, compare both again; any new or changed path outside `audit/` and the card's "Side effects" paths, a line for a path under `audit/` that is not `!!` (ignored), or a moved `HEAD`, means stop and tell the person what changed. Limit: changes inside files that were already ignored before the stage are not seen.
 
 ## The three bundles
 

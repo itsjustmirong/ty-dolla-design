@@ -10,7 +10,8 @@
    - What was fixed, by item ID.
    - Each held item and why, with a choice: fix now / leave as is.
    - Merge to the default branch, asked only when no item is `held`.
-4. "Fix now": set stage 7 back to `pending` and go to stage 5 for that item; then come back, preview the new `HEAD`, and send bundle 3 again. "Leave as is": set `left-as-is`.
+   Set bundle 3 `sent`, stage 7 `waiting-for-person`, and end the turn.
+4. "Fix now": set stage 7 back to `pending` and go to stage 5 for that item; then come back, preview the new `HEAD`, and send bundle 3 again as in step 3 (bundle 3 `sent`, stage 7 `waiting-for-person`, `progress.md` written). "Leave as is": set `left-as-is`.
 5. Push and merge only after an explicit "yes" to that exact action.
 
 ## Stop when

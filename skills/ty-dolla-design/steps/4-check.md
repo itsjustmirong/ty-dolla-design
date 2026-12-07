@@ -13,7 +13,7 @@
 6. When every page is `checked` or `awaiting-answer`, prepare bundle 2 (`reference/lists-format.md`):
    - `audit/common.md`: problems on two or more pages, or in a shared component.
    - The fix table in each page file: what is left for that page.
-7. Send bundle 2 as one message: questions and standard change proposals first, then the common list, then page lists. Set bundle 2 `sent` and end the turn.
+7. Send bundle 2 as one message: questions and standard change proposals first, then the common list, then page lists. Set bundle 2 `sent`, stage 4 `waiting-for-person`, and end the turn.
 
 ## When the answer comes
 1. Questions and proposals first. If a decision changes, update `decisions.json`, redo stage 3 for the affected rules, and show only the affected rules, pages and fixes.

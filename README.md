@@ -4,7 +4,7 @@ A Claude skill that records the design direction a design skill set for an exist
 
 It is a procedure, not a designer. A design skill or a person decides what is good. This skill keeps the order of work, collects decisions into a few batches of questions, writes the approved decisions into `DESIGN.md`, checks each page against it, and changes only what a person approved, one commit per item.
 
-**Status: 0.1, early.** Manual mode for an existing site. It has not yet been tested end to end.
+**Status: 0.1.1, early.** Manual mode for an existing site. It has run end to end on one practice site in scripted test runs, with a script answering as the person. It has not been used on a real site yet, and in those runs it read the code without rendering pages, so mobile widths were not checked.
 
 ## Use
 

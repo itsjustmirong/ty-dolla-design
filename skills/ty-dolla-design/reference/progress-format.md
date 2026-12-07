@@ -6,7 +6,7 @@ The progress record is the skill's memory. Read it first, write it last. The fil
 format: 1
 mode: manual                     # manual (automatic mode comes later)
 stage: 2                         # current stage, 0..7
-next: "Send bundle 1"            # one action
+next: "Wait for the bundle 1 answer" # one action
 branch: ty-dolla-design
 base_branch: main                # the default branch the work branch was made from
 pictures: off                    # decision screen pictures: off in 0.1 (a test condition)
@@ -38,7 +38,7 @@ pages:
     check: pending               # pending | checked | awaiting-answer
     fix: pending                 # pending | fixed | held | none
 bundles:
-  "1": pending                   # pending | sent | ask-back-sent | answered
+  "1": sent                      # pending | sent | ask-back-sent | answered
   "2": pending
   "3": pending
 evidence:
@@ -48,6 +48,8 @@ evidence:
     open_questions: 0
     observed: "clean tree on ty-dolla-design; pages listed"
 ```
+
+Whenever a bundle or an ask-back is sent, the current stage (`stage:`) is `waiting-for-person` until the answer is recorded; then it goes back to `in-progress`.
 
 ## Write order
 
