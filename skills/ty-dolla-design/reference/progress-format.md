@@ -70,3 +70,5 @@ For each stage marked `done`:
 For stage 5 or 6 while it is `in-progress`, before picking the next item: for every approved item, look for a commit whose message starts with its ID. A commit found but the item not marked `fixed` or `held`: compare that commit now and record the result. Never apply an item twice.
 
 If any check fails, set that stage to `in-progress`, say what is missing, and redo only the missing part.
+
+Last, check `stage:` against `stages`. If it names a stage that is `done` while a later stage is not `done`, set it to the first stage that is not `done`. Say so only if that stage is not `pending`.
