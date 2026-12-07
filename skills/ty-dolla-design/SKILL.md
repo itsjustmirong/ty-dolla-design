@@ -8,7 +8,7 @@ argument-hint: "[stage] [page]"
 
 A procedure skill. It keeps the order of work, the records, and the safety rules. It does not judge whether a design is good: that judgment comes from the chosen design skill, from DESIGN.md, or from the person.
 
-Status: version 0.1.3, manual mode for an existing site. Automatic mode, the picture decision screen, and the new-site path come later.
+Status: version 0.1.4, manual mode for an existing site. Automatic mode, the picture decision screen, and the new-site path come later.
 
 ## Language
 
