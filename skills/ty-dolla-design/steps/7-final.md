@@ -13,6 +13,7 @@
    Set bundle 3 `sent`, stage 7 `waiting-for-person`, and end the turn.
 4. "Fix now": set stage 7 back to `pending` and go to stage 5 for that item; then come back, preview the new `HEAD`, and send bundle 3 again as in step 3 (bundle 3 `sent`, stage 7 `waiting-for-person`, `progress.md` written). "Leave as is": set `left-as-is`.
 5. Push and merge only after an explicit "yes" to that exact action.
+6. An answer with no explicit yes or no to merge (for example only "all as recommended") does not finish bundle 3: record the held-item choices it gives, keep bundle 3 `sent` and stage 7 `waiting-for-person`, set `next` to the merge question, and ask only that question.
 
 ## Stop when
 - No explicit yes for push or merge.

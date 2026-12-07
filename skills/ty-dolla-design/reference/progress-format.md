@@ -5,7 +5,7 @@ The progress record is the skill's memory. Read it first, write it last. The fil
 ```yaml
 format: 1
 mode: manual                     # manual (automatic mode comes later)
-stage: 2                         # current stage, 0..7
+stage: 2                         # the stage being worked on or waited on, 0..7; always a number
 next: "Wait for the bundle 1 answer" # one action
 branch: ty-dolla-design
 base_branch: main                # the default branch the work branch was made from
@@ -49,7 +49,7 @@ evidence:
     observed: "clean tree on ty-dolla-design; pages listed"
 ```
 
-Whenever a bundle or an ask-back is sent, the current stage (`stage:`) is `waiting-for-person` until the answer is recorded; then it goes back to `in-progress`.
+Set `stage:` when a stage starts, also when one session goes on into the next stage or goes back to an earlier one. Whenever a bundle or an ask-back is sent, that stage's entry in `stages` is `waiting-for-person` until the answer is recorded; then it goes back to `in-progress`.
 
 ## Write order
 
