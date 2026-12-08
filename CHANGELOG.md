@@ -20,7 +20,7 @@ Tested:
 
 Known limits:
 - In one hard case, the skill kept a fix that changes another page in 2 of 35 runs across four development revisions (1 of 10 on the last one). It judged that page on the state after the commit, not before it. The last batch lists fixed items by ID and does not point to that page. Before you merge, compare every page that loads a changed stylesheet before and after the fix.
-- When it picks up after a break, the skill sometimes acts without opening the current stage file. The visible result so far: the column that records which approval round covered an item is often misformatted (exact in about half of runs, 27 of 55). A wording change for that column did not pass its test (14 of 25) and was not shipped.
+- When it picks up after a break, the skill sometimes acts without opening the current stage file. The visible result so far is in the approval record. In 55 runs resuming the same "fix now" case, all 55 marked the item as fixed, but only 27 recorded the approval rounds exactly as expected; the others left out a round, counted it wrong, or wrote free text (2 dropped the earlier round). No step decides what to fix or hold from that record, but a person reading the approval history later may find it wrong or incomplete. The same cause may affect other steps. A wording change for that record did not pass its test (14 of 25) and was not shipped.
 - The fix-list row status sometimes uses a word outside the defined list (24 of 55 runs).
 
 ## 0.1.4
