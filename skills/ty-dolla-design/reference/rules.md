@@ -6,16 +6,28 @@
 - It does not set the first direction, redesign, or judge taste. If a design skill's opinion and DESIGN.md disagree, DESIGN.md wins.
 - Never run a design skill's redesign, restyle or "fix it for me" commands. Use only the calls a card lists under "Allowed calls", with their arguments exactly as written. Do not add free text to a call.
 
+## Cards
+
+- If the judge's card says `no` or `unknown` for the current stage, that stage uses `cards/no-skill.md`; write so in the stage's evidence.
+- A helper runs in a stage only if that stage is in its `helpers[].stages` in `progress.md` and its card has a call for that stage.
+- "This environment" means the same skill version, the same yes/no for each item in the card's "Needs", and the same yes/no for each of these in the current session (count a tool only if you can call it here; one that needs a sign-in first does not count): a browser tool, a subagent tool, a question tool, a connected tool that writes outside (tickets, wikis, chat, issues). Model and OS are written down but need not match. A card's `checked on` line lists all of these, with the stages, calls and paths that were observed; a stage, call or path it does not list is not checked.
+- A card that is not `checked on ...` for this environment and this call: compare its first call in each stage with the card, and write "first call compared (browser yes/no, subagent yes/no, question yes/no, outside-writing yes/no)" in the evidence. A later session with different values compares again. Stop and tell the person if the skill wrote outside the card's "Side effects" paths, asked a question the card does not mention, ran another command, or gave no result.
+- A result that shows a card's sign of a reduced run is `partial`: write `partial` and the sign in the page or stage file and in the stage's evidence, and tell the person in the end-of-turn summary. A result that is only a menu, a greeting or a suggestion is not a result: the call is not done.
+- Git command for every comparison in this file: `HEAD`, and `git status --porcelain --ignored --untracked-files=all` saved to a file under `audit/` and compared with `diff`, not printed whole. Right before and right after each call, only `audit/` and that card's "Side effects" paths may change.
+- A card whose "Who calls" is `person`, in the turn that starts the call (for stage 4, the first turn of the page; the turn that finishes a page ends with the done phrase as usual, and its `next` names only the next page, never a design skill's line): save `HEAD` and the git state to `audit/before-<page>.txt` (keep an existing one only if `next` already holds this line), then write the exact line in `next`, keep the stage `in-progress` and the page `pending`, then say "Paste this line as it is, then run `/ty-dolla-design` again here, without `/clear`." Nothing to understand, only copy. Put every other word before it: the design skill's line is the last line of the turn, with nothing after it.
+- When `/ty-dolla-design` runs again after such a line: first compare `HEAD` and git state with `audit/before-<page>.txt`; a missing file, a moved `HEAD`, or any change outside `audit/` and the card's paths means stop. Never make a missing file from the current state. Then, if this conversation holds the skill's report for that line and it meets the card's "Result and end", write it down. If not, give the same line once more and add "asked again" to `next`; if it is missing a second time, stop. If the person and the skill exchanged a question in that turn, copy it to `audit/questions.md` as `answered`.
+
 ## Branch, git and `audit/`
 
 - Work on one branch, `ty-dolla-design`, made from the default branch (`main` or `master`). Never commit to the default branch.
 - `audit/` is never committed. Stage 0 creates `audit/.gitignore` containing the single line `*`, so git ignores `audit/` and that file. Do not edit files under `.git/` or the repository's own `.gitignore` for this. Never run `git add -f`, `git clean -x` or `-X`, or `git stash -a` / `--all`: they would commit or remove the records. Before any commit or merge, `git ls-files -- audit/` must be empty.
 - Push and merge to the default branch only after an explicit "yes" to that exact action in bundle 3.
-- Read-only stages (0, 1, 2, 4, 7): before the stage, the working tree must be clean apart from `audit/`. Save `HEAD` and the output of `git status --porcelain --ignored`. After the stage, compare both again; any new or changed path outside `audit/` and the card's "Side effects" paths, a line for a path under `audit/` that is not `!!` (ignored), or a moved `HEAD`, means stop and tell the person what changed. Limit: changes inside files that were already ignored before the stage are not seen.
+- The "Side effects" paths of the cards in `progress.md` (for example `.impeccable/critique/`) are left as they are: never commit them (stage only the files of the item; never `git add -A` or `git add .`), and in bundle 3 tell the person they are still there.
+- Read-only stages (0, 1, 2, 4, 7): before the stage, the working tree must be clean apart from `audit/` and those paths. Save `HEAD` and the git state, with the command from "Cards". After the stage, compare both again; any new or changed path outside `audit/` and the card's "Side effects" paths, a line for a path under `audit/` that is not `!!` (ignored), or a moved `HEAD`, means stop and tell the person what changed. Limit: changes inside files that were already ignored before the stage are not seen.
 
 ## The three bundles
 
-Questions for the person are collected into bundles. Do not ask one at a time. A bundle can repeat.
+Questions for the person are collected into bundles. Do not ask one at a time. A bundle can repeat. One exception: the one-line judge question of stage 0.
 
 | Bundle | When | What it asks for at once |
 |---|---|---|
@@ -31,6 +43,8 @@ Questions for the person are collected into bundles. Do not ask one at a time. A
 ## Questions from a design skill
 
 - Pass the skill's question to the person word for word. Never answer it for the skill.
+- During a stage, do not ask a skill's question with a question tool, and do not end the turn with it, even if the skill says to ask and wait: write it to `audit/questions.md`. (A turn where the person called the skill themself is theirs.) It reaches the person in the next bundle.
+- A skill's closing offer to run its own commands ("run these one at a time or all at once") is not a question. Record the suggested commands in the findings' `original`; never run them.
 - Add a plain-words explanation under the original.
 - An answer to a skill question is not approval to fix anything.
 - A page with an unanswered required question is `awaiting-answer`, not `checked`.

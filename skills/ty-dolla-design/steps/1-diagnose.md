@@ -9,16 +9,15 @@
    - The person ran the skill already: write down that result; do not call it again.
    - The person chose to decide from the tables (`judge.skill: person`): skip to step 5; there are no findings.
    - `cards/no-skill.md`: judge yourself, following that card.
-   - Otherwise use the stage 1 call exactly as the card's "Allowed calls" says. If the card's "Who calls" is `model`, call it. If it is `person`, give the person one complete line and say "Paste this line as it is." Nothing to understand, only copy.
-3. In the same session, write the result into `audit/design-system.md`, section "Findings", in the format of `reference/findings-format.md`.
+   - Otherwise use the stage 1 call exactly as the card's "Allowed calls" says, and follow the card's own rules. If the card's "Who calls" is `model`, call it. If it is `person`, follow the person-call rule in `reference/rules.md`.
+   - Then each helper that runs in stage 1 (see "Cards" in `reference/rules.md`), the same way.
+3. In the same session, write each result into `audit/design-system.md`, section "Findings", in the format of `reference/findings-format.md`, before the next call.
 4. For each finding, check the facts against the "Observed" table.
 5. Mark items that would change the overall feel of the site as `big-mood-change`.
 6. Pass any question the skill asked to `audit/questions.md` (`reference/lists-format.md`), word for word.
 
 ## Stop when
 - Anything outside `audit/` and the card's side-effect paths changed.
-- The skill only printed a menu, a greeting or a suggestion instead of a result: the call is not done.
-- The skill reports it ran with reduced ability (for example, no rendering): write "partial" and tell the person.
 
 ## Evidence of done
 - `audit/design-system.md` with "Observed" and "Findings".

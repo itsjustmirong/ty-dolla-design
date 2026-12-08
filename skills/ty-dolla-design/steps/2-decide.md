@@ -7,7 +7,7 @@
 1. Turn each topic needing a decision into one item in `audit/decisions.json` (`reference/decisions-format.md`). Prefill by the rules there.
 2. Write `audit/decisions.md`: one row per item with ID, title, current value and frequency, proposal, prefill, and evidence. Group by topic.
 3. Send bundle 1 as one message:
-   - The judge: the skill or general model chosen in stage 0, why, and its weakness. With the general model, say: "No design skill is judging. The criteria may not be consistent between sessions." Offer the other choices: install a skill, or the person decides from the stage 1 tables.
+   - The judge: the skill or general model chosen in stage 0, why, and its weakness. If the general model stood in for the judge in a stage, say which stage. Any helper, with why, and the helper cards that could be added. A card not yet `checked on ...` in this environment is named as such. With the general model, say: "No design skill is judging. The criteria may not be consistent between sessions." Offer the other choices: install a skill, or the person decides from the stage 1 tables.
    - Each hook found in stage 0: "you turn it off yourself during fixing" or "keep it on; its remarks only become new findings". Say the default if there is no answer: keep it on.
    - Must-ask items first, then prefilled items, by topic.
    - Open skill questions from `questions.md`, word for word, with a plain-words note.

@@ -20,13 +20,14 @@ Reply in the language the user writes in. Inside `audit/`, write prose in that l
 2. Read `audit/progress.md` in the site repository. If it is missing, start at stage 0. A `DESIGN.md` that already exists is treated as a draft.
 3. Open `reference/progress-format.md` and run its resume check, whatever the current stage's status, `waiting-for-person` included. If evidence for a `done` stage is missing, set that stage back to `in-progress` and say so.
 4. Say in one line where things stand: "Stage N: <name>. Next: <one action>."
-5. If, after the resume check, the current stage is still `waiting-for-person` and the message holds no answer, show the sent bundle again from `audit/`, checking each recorded CSS effect in it first as `reference/rules.md` says. Keep what the resume check changed, and change no other file or state. Do not send it as a new bundle.
-6. Open only the current stage file from the table below and the card named in `progress.md`. Do not open other stage files.
+5. If, after the resume check, the current stage is still `waiting-for-person` and the message holds no answer, show again what was sent: in stage 0 the numbered choice in `next`; otherwise the sent bundle from `audit/`, checking each recorded CSS effect in it first as `reference/rules.md` says. Keep what the resume check changed, and change no other file or state. Do not send it as a new bundle.
+6. Open only the current stage file from the table below and the cards named in `progress.md` (and `cards/no-skill.md` when a rule says this stage uses it). Do not open other stage files.
 7. Do the stage. Write `audit/progress.md` last.
 8. End the turn with exactly one of the following. A done phrase is the last line, even after a long summary; it may be translated into the user's language if `/clear` and the stage number or page id stay as they are. Tools read `audit/`, not this phrase.
    - Stage done: "Stage N done. Run `/clear`, then run this skill again."
    - Part of a stage done (stage 4 page, stage 5 or 6 item batch): "Page <id> done. Run `/clear`, then run this skill again."
    - A person must answer: the bundle message, and nothing after it.
+   - A person must paste a line for a design skill: how to come back, then that line as the last line. Nothing after it, no done phrase.
    - A stop: what happened, and what the person can do.
 
 ## Stages
@@ -54,4 +55,4 @@ Reply in the language the user writes in. Inside `audit/`, write prose in that l
 - `reference/decisions-format.md`: the decision list (`audit/decisions.json`).
 - `reference/lists-format.md`: fix lists and the question list.
 - `reference/findings-format.md`: how to write down what a design skill reported.
-- `cards/`: one card per design skill call. `cards/no-skill.md` is used when no design skill judges. `cards/_template.md` is the form for future cards.
+- `cards/`: one card per design skill call. `cards/no-skill.md` is used when no design skill judges. `cards/_template.md` is the form for new cards.

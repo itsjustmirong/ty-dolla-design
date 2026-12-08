@@ -24,9 +24,13 @@ judge:
   card: cards/no-skill.md
   version: ""                    # version or commit of the skill; fixed until the end
   approved: false                # true after bundle 1
+helpers: []                      # each: {skill, card, version, stages: [1, 4]}; helper cards add findings next to the judge
 environment:
   model: ""
   os: ""
+  browser_tool: no               # yes | no, for "this environment" in reference/rules.md
+  subagent_tool: no
+  question_tool: no
   hooks: []                      # each: {name, runs_on, choice: off-during-fixing | on-remarks-as-findings | pending}
   outside_writers: []            # connected tools that can write outside (tickets, wikis, chat)
 pages:
