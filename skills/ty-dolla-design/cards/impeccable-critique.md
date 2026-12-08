@@ -18,7 +18,7 @@
 ## Rules for this card
 
 - The skill tells you to ask its questions with a question tool and wait. Do not: copy each question and its options word for word into `audit/questions.md` (`required: no`, since the questions choose what to improve next) and go on. Its questions never approve a fix.
-- In bundle 2, put these questions last, as one optional group. Unanswered, they become `closed`.
+- In bundle 2, put these questions last, as one optional group. Unanswered, they become `no-answer`.
 - `.impeccable/critique/` is the only allowed path in the repository. Leave the archive file in place; note its path in the page file. If the skill cannot make a storage name, it goes on without the archive file; that is not an error.
 - After the run, check that no `live-server` process it started is still running; if one is, stop it with `live-server stop --keep-inject`.
 - Never run `polish` or any other command the report suggests.

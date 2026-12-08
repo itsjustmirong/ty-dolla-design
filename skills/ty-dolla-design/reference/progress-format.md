@@ -2,14 +2,21 @@
 
 The progress record is the skill's memory. Read it first, write it last. The file starts with one fenced `yaml` code block; tools read only that block. Notes for people go below it.
 
+The block must parse as YAML. After each write, read the block back and parse it (for example `ruby -ryaml -e 'YAML.load(STDIN.read)'` on the block, or python3 with PyYAML if installed); if no parser is available, check it by eye. Put a value in single quotes when it holds `: `, ` #`, or starts with a character YAML treats specially; never put a double quote inside a double-quoted value. Fix a block that does not parse before anything else.
+
 ```yaml
 format: 1
 mode: manual                     # manual (automatic mode comes later)
+run_id: 20261209T0900Z           # set once in stage 0 (UTC time); used in the fixing marker
+fix_mode: reference              # command | reference; a test setting, see below
+ask_visible: together            # together | ask-first; how visible fixes are asked (reference/rules.md)
 stage: 2                         # the stage being worked on or waited on, 0..7; always a number
 next: "Wait for the bundle 1 answer" # one action
 branch: ty-dolla-design
 base_branch: main                # the default branch the work branch was made from
-pictures: off                    # decision screen pictures: off in 0.1 (a test condition)
+site:
+  url: ""                        # the address the browser opens
+  served_by: ""                  # who serves it: the person, or the command this skill started
 stages:                          # one entry per stage
   "0": done                      # pending | in-progress | waiting-for-person | done
   "1": done
@@ -23,12 +30,22 @@ judge:
   skill: none                    # skill name, none (general model), or person (decides from the tables)
   card: cards/no-skill.md
   version: ""                    # version or commit of the skill; fixed until the end
-  approved: false                # true after bundle 1
+  approved: false                # true after bundle 1; no-answer if bundle 1 left it unanswered
 helpers: []                      # each: {skill, card, version, stages: [1, 4]}; helper cards add findings next to the judge
 environment:
   model: ""
   os: ""
   browser_tool: no               # yes | no, for "this environment" in reference/rules.md
+  browser:                       # each tried in stage 0: yes | no
+    open_url: no
+    set_width: no                # innerWidth really changes
+    click: no
+    keyboard: no                 # a real Tab key moves focus
+    scroll: no
+    run_script: no
+    read_values: no              # computed values and element rects
+    temp_style: no               # add a style to the page and remove it again
+    observation: no              # a picture or values come back to you
   subagent_tool: no
   question_tool: no
   hooks: []                      # each: {name, runs_on, choice: off-during-fixing | on-remarks-as-findings | pending}
@@ -36,11 +53,12 @@ environment:
 pages:
   - id: home
     path: index.html
-    states: [default]            # representative states looked at
-    mobile: unchecked            # checked | unchecked
-    unchecked_reason: ""         # why a state or mobile could not be looked at
-    check: pending               # pending | checked | awaiting-answer
+    check: pending               # pending | checked | awaiting-answer; its cells are in audit/targets.md
     fix: pending                 # pending | fixed | held | none
+targets:                         # counts of the cells in audit/targets.md
+  total: 0
+  seen: 0
+  unseen: 0
 bundles:
   "1": sent                      # pending | sent | ask-back-sent | answered
   "2": pending
@@ -52,6 +70,8 @@ evidence:
     open_questions: 0
     observed: "clean tree on ty-dolla-design; pages listed"
 ```
+
+`fix_mode` decides only how stages 5 and 6 make a change (`cards/impeccable-fix.md`); everything else is the same. It is a test setting: take it from the person's first message or the skill argument (`fix_mode: command` or `fix_mode: reference`), else `reference`. A test runner may also set it in this file before stage 5. Never ask about it and never change it yourself.
 
 Set `stage:` when a stage starts, also when one session goes on into the next stage or goes back to an earlier one. Whenever a bundle or an ask-back is sent, that stage's entry in `stages` is `waiting-for-person` until the answer is recorded; then it goes back to `in-progress`.
 
@@ -69,11 +89,17 @@ For each stage marked `done`:
 - Every path in its `evidence.files` exists and is not empty.
 - Every hash in its `evidence.commits` exists on the branch.
 - `open_questions` matches the `open` entries in `audit/questions.md`.
-- Stages 5 and 6: every `fixed` item has its commit; every `held` item has its revert commit.
+- Stages 5 and 6: every `fixed` item has its commit; every `held` item has its revert commit, or `none (restored before commit)`; every `fixed` or `held` item has its line in `audit/fix-log.md`.
+
+Whatever the stage and its status, first look for the marker `audit/fixing.txt`. If it exists, an item was cut off:
+- Check that its `base` is an ancestor of `HEAD` and every commit after it starts with the marker's item ID (or `Revert "<ID>:`). If not, stop and tell the person.
+- Uncommitted changes to the item's files, and new files, are the cut-off attempt: restore them to `HEAD` and remove the new files.
+- Remove the marker. Add a line to `audit/fix-log.md`: the item, `interrupted`, and what was restored. A commit of the item, if any, is handled by the next check.
 
 For stages 5 and 6, whatever their status, before anything else: for every item in `common.md` and the page fix tables, find the latest fix commit (not a revert) whose message starts with its ID.
 - If its hash is in the item's `commit` column, the item is already recorded: do not compare it again. The row's `commit` column decides, not `progress.md`; if `progress.md` disagrees with the row, correct `progress.md` from the row.
 - If its hash is not in the column and a later commit already reverts it, record the item `held` with both hashes.
+- An item recorded `held` with `none (restored before commit)` has no fix commit; nothing to compare.
 - If its hash is not in the column and nothing reverts it, it is an unrecorded fix: compare it now and record the result (`fixed`, or revert and `held`), whatever the item's status was.
 
 Never apply an item twice. If the second or third case applied to any item, set that stage to `in-progress` and `stage:` to its number; if stage 7 was `waiting-for-person`, set stage 7 and bundle 3 back to `pending`, so the new `HEAD` is previewed and bundle 3 is sent again.

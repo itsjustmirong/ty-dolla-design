@@ -4,7 +4,7 @@
 
 - It records the direction, hands decisions to the person, checks facts (values, places, counts) in a design skill's report against the site and against approved decisions, fixes only approved items, and remembers progress across sessions.
 - It does not set the first direction, redesign, or judge taste. If a design skill's opinion and DESIGN.md disagree, DESIGN.md wins.
-- Never run a design skill's redesign, restyle or "fix it for me" commands. Use only the calls a card lists under "Allowed calls", with their arguments exactly as written. Do not add free text to a call.
+- Never run a design skill's redesign, restyle or "fix it for me" commands. Use only the calls a card lists under "Allowed calls", with their arguments exactly as written. Do not add free text to a call. One exception, in stages 5 and 6 with `fix_mode: command`: the refine call in `cards/impeccable-fix.md`, with its fixed scope form filled from the approved row only.
 
 ## Cards
 
@@ -25,20 +25,49 @@
 - The "Side effects" paths of the cards in `progress.md` (for example `.impeccable/critique/`) are left as they are: never commit them (stage only the files of the item; never `git add -A` or `git add .`), and in bundle 3 tell the person they are still there.
 - Read-only stages (0, 1, 2, 4, 7): before the stage, the working tree must be clean apart from `audit/` and those paths. Save `HEAD` and the git state, with the command from "Cards". After the stage, compare both again; any new or changed path outside `audit/` and the card's "Side effects" paths, a line for a path under `audit/` that is not `!!` (ignored), or a moved `HEAD`, means stop and tell the person what changed. Limit: changes inside files that were already ignored before the stage are not seen.
 
+## Screens (browser first)
+
+- A cell is one screen to look at: `page | width band | state`. Stage 1 lists the cells in `audit/targets.md` (`reference/lists-format.md`).
+- A cell is `seen` only with all six, written in its row:
+  1. the cell name;
+  2. the address that actually opened (`location.href`);
+  3. the actual width (`innerWidth`); outside the band, the cell is `unseen` with the reason `width`;
+  4. the actions that made the state: what was clicked, typed, and which keys; keyboard focus is made with the real Tab key, not by a script;
+  5. the check that the state is really there (for example the menu is open and visible);
+  6. the observation that came back to you: a picture or values. Without one, the cell is not seen.
+- Never set a cell `seen`, or a page `checked`, from reading code. A cell that could not be seen stays `unseen` with its reason, and the final report lists it.
+
+## Visible and not-visible changes
+
+Before a bundle asks about a fix row, measure it in the browser on every cell where its rules apply: read the computed values and element rects, add the row's change to the page as a temporary style, read them again, then remove the style and confirm the page is as before. Do not change files for this.
+
+- `not-visible` only if all of these hold on every such cell:
+  - Colors, by CIEDE2000, after blending any transparency with what is behind: text under 18px ΔE < 5; other text, and lines 2px or thinner, ΔE < 3; anything else (backgrounds, large areas, thicker borders, icons) ΔE < 2, and no edge appears or disappears against a neighbour (a surface that matched its neighbour's color no longer does, or the other way round).
+  - The rect of every visible element, and the page height, move less than 1px.
+  - No other computed property changes (weight, font, letter spacing, underline, opacity, shadow, radius, ...).
+- `visible`: anything else, and always: a change to a hover, focus, pseudo-element or other-width rule (the cell's computed values do not show it); a change in wrapping, clipping or the focus ring, even under 1px; an HTML or script change; anything unsure.
+- `measure-failed`: it could not be measured. Ask it like a visible item, marked as such; never put it in the not-visible batch.
+- A row whose computed values do not change at all (renaming only) is `not-visible`, "no screen difference". A row on several cells takes its most visible result.
+- Write the result, the values before and after, the ΔE and the largest move in the row (`reference/lists-format.md`).
+
 ## The three bundles
 
 Questions for the person are collected into bundles. Do not ask one at a time. A bundle can repeat. One exception: the one-line judge question of stage 0.
 
 | Bundle | When | What it asks for at once |
 |---|---|---|
-| 1 | Before anything is changed | The judge (skill or general model) + hook handling + every stage 2 decision |
-| 2 | When every page is `checked` or `awaiting-answer` | Skill questions + standard change proposals + common fix list + page fix list |
+| 1 | Before anything is changed | The judge (skill or general model) + hook handling + the target list + how visible changes are asked + every stage 2 decision |
+| 2 | When every page is `checked` or `awaiting-answer` | Skill questions + standard change proposals + common fix list + page fix list, each fix split into visible and not-visible |
 | 3 | After all fixes | Final check, held items, then merge |
 
 - Group each bundle by topic: color, type, spacing, shape, copy.
 - Each bundle offers "all as recommended". It applies only to prefilled items. It never covers: must-ask items, standard change proposals, push, or merge.
 - Something already approved is not asked again, unless its scope or the standard changed since. Then show only what changed.
 - While waiting for bundle 2, read-only checking may continue. Source changes may not start.
+- Visible fixes: by default (`ask_visible: together`), each with a before and after picture of the changed part at actual size, all in one message. With `ask_visible: ask-first`, list them without pictures and ask which to see first; then send those pictures. Save the pictures under `audit/shots/` and show them where the person can see them.
+- Not-visible fixes: one list in the same message, one line each: ID, target, what changes (property: current -> approved), and its effect even when the screen looks the same (for example "text contrast now passes 4.5:1", "two roles now share one value"). One answer can approve the list; the person can leave items out (`C03 out`) or ask to see one. Must-ask items and standard change proposals never go in this list.
+- Save every message sent to the person (bundles, ask-backs, the stage 0 question) word for word in `audit/sent/` before ending the turn (`reference/lists-format.md`). When something is shown again, show the saved text.
+- No answer is never approval. An item that was asked and not answered is `no-answer`: it is not fixed and makes no rule in DESIGN.md. Its end state is `held (asked, no answer)` (`reference/findings-format.md`).
 
 ## Questions from a design skill
 
@@ -51,16 +80,41 @@ Questions for the person are collected into bundles. Do not ask one at a time. A
 
 ## Fixing (stages 5 and 6)
 
+- Change product files only with Edit or Write, in both fix modes. A shell command may change them only through git, to commit, restore or revert an item.
 - Make each change fresh against the current branch. Do not stack patches made earlier.
-- One approved item, one commit, with the item ID first in the message (`C03: ...`). Instruct the change narrowly, for example: "Decision D07: only the underline style of text links, to the approved value. Affected pages: news, team."
-- Right after each commit, before the next item, compare the diff with the item's fields in the fix list: files, selectors, properties, values, pages.
-- A changed CSS file acts on every page that loads it, not only the item's `pages`. On each such page, check what the changed lines did before this commit; a changed element on a page outside `pages` fails the comparison.
+- One approved item at a time, in this order:
+  1. Start: the working tree is clean apart from `audit/` and the cards' "Side effects" paths. The item's start point is `HEAD`. Write the marker `audit/fixing.txt` (below).
+  2. Change: as `cards/impeccable-fix.md` says for the `fix_mode` in `progress.md`. Instruct the change narrowly, for example: "Decision D07: only the underline style of text links, to the approved value. Affected pages: news, team."
+  3. Compare before committing: the diff from the start point, new files included (`git diff <start>` and the git command from "Cards"), with the item's fields in the fix list: files, selectors, properties, values, pages.
+     - If it holds more than the row, and that part can be taken out cleanly so that what is left is exactly the row: undo only that part, with Edit, and compare again.
+     - Otherwise restore the item's files to the start point, remove its new files, and set the item `held` with the reason. Its `commit` column says `none (restored before commit)`.
+  4. Commit only the item's files, with the item ID first in the message (`C03: ...`). One approved item, one commit.
+  5. Measure in the browser ("Screens"): every cell where the changed rules apply shows the approved value, and the visibility it was approved with still holds (a `not-visible` item that turns out visible fails). Each earlier `fixed` item's approved values still show, on its cells and on every other page that uses the same value, and the states of those cells still work (a menu still opens and closes, focus still shows). Reading the diff does not stand in for this.
+  6. If step 5 fails, undo it with `git revert --no-edit <hash>` (history stays) and record both hashes. An item gets two attempts from its start point. After a second failure, or at once when the cause is a change outside the row, set it `held` with the reason.
+  7. Write the item's line in `audit/fix-log.md` (`reference/lists-format.md`). Then remove the marker. The marker is removed only here, after the check has ended in `fixed` or `held` and the tree is clean again.
+- A changed CSS file acts on every page that loads it, not only the item's `pages`. On each such page, check what the changed lines did before this change; a changed element on a page outside `pages` fails the comparison.
 - Before holding for an effect outside `affects`, identify a page, an element on it, and the CSS rule that shows how this diff changes that element, each with its line.
 - A CSS effect taken from `audit/`, a commit message or an earlier session is a claim to check. Before you repeat it in a bundle, a choice or a fix-list row, confirm in the current code that applying this item's fix would change that element: the element with its page and line, and the rule whose selector matches it, with its line. Never put an unconfirmed effect in a choice or a row. To the person, also when telling the history of an earlier hold or revert, say once that it was recorded earlier and could not be confirmed; do not state it as what happened.
 - A changed shared value (a custom property, or a value several rules use) can change every element that uses it. If an element's own styling changes through that value and the item's `change`, `selectors` or `affects` does not name the element, the comparison fails, even if the change looks harmless; name that element in the hold reason. The value's name alone does not name an element, and neither does an ancestor selector.
-- If the comparison fails, undo it with `git revert --no-edit <hash>` (history stays), set the item to `held` with the reason, and record both hashes.
 - Also hold every item whose "affects" overlaps a held item's. If you cannot tell, stop.
 - Continue with the other items. Held items go to the next bundle.
+
+### The marker and the hooks
+
+The marker `audit/fixing.txt` holds one `key=value` per line:
+
+```
+ty-dolla-design fixing 1
+run=<run_id from progress.md>
+item=<item ID>
+base=<start point hash>
+file=<one line for each path in the item's files column>
+side=<one line for each "Side effects" path of the cards in use>
+```
+
+- While it exists, the plugin hooks deny Edit and Write outside the item's files (`audit/` excepted, the marker itself not), and always on PRODUCT.md and DESIGN.md. After each edit they add a short note of the changed files and line counts; after a shell command they speak only when something is out of scope or a commit is not for this item. A denial or a note is a prompt to go back to these steps, not the check: the check is steps 3 and 5.
+- Copy each denial and problem note for the item from `audit/hook-log.txt` into its fix-log line.
+- Once per session in stages 5 and 6, right after writing the first marker, test the hooks: Write `hook-selftest.txt` at the repository root. A denial means they are on. If the file gets written, they are off: delete it, remove the marker, write this in the evidence, stop and tell the person.
 
 ## Stop at once
 

@@ -8,6 +8,7 @@ One finding per row:
 |---|---|
 | id | `F-<stage>-<page>-<n>`, for example `F-4-home-03` |
 | where | file and line, selector, or page and element |
+| cell | the cell it was seen on (`audit/targets.md`), or `code` if it was found only in the code |
 | what | what was found, in plain words |
 | evidence | the value or text seen in the code |
 | kind | `observation` (a fact) or `recommendation` (a suggestion) |
@@ -23,3 +24,30 @@ One finding per row:
 - If a skill objects to the standard itself, mark it `standard-change-proposal`. It goes to bundle 2 and does not enter a fix list unless the person adopts it.
 - If a skill flags a choice used consistently across the site, note "skill-specific note on a consistent choice" and show the frequency. The default decision is `keep`.
 - A real problem on the same element (clipped text, low contrast) is a separate finding. Keeping a style does not approve the problem.
+
+## End states
+
+At the end every finding has one of four end states: `fixed`, `decided-not-to`, `held`, `not-asked-yet`. The final report shows each finding ID with its end state; `held` adds its reason, and `held (asked, no answer)` is shown apart from other holds.
+
+| Finding status | End state |
+|---|---|
+| `open` | `not-asked-yet` |
+| `fact-mismatch` | `decided-not-to` (the fact did not match) |
+| `conflict-excluded` | `decided-not-to` (contradicts the approved DESIGN.md) |
+| `no-action` | `decided-not-to`, with its reason |
+| `standard-change-proposal` | not sent yet: `not-asked-yet`; rejected: `decided-not-to`; no answer: `held (asked, no answer)`; adopted: by its fix row |
+| `standard-unsettled` | `held` until the rule is decided; then as the rule's decision |
+| `to-fix-list` | by its fix row, below |
+
+| Fix row status | End state |
+|---|---|
+| `fixed` | `fixed` |
+| `held` | `held` |
+| `no-answer` | `held (asked, no answer)` |
+| `declined`, `left-as-is` | `decided-not-to` |
+| `solved-in-common` | the end state of the common row that solved it |
+| `looks-common` | the end state of its row in `common.md`; `not-asked-yet` if it was never sent |
+| `pending` | `not-asked-yet` |
+| `approved` (not fixed by the end) | `held`, reason "approved, not fixed"; say so in the report |
+
+A finding that led to a decision (`decisions.json`, `findings`) and no fix row ends as the decision: `keep` is `decided-not-to`; `no-answer` is `held (asked, no answer)`.

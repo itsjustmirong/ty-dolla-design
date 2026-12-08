@@ -6,11 +6,14 @@
 
 ## Do
 1. Check that this is a git repository and the working tree is clean. Find the default branch (`main` or `master`). Create `ty-dolla-design` from it, or switch to it. If `audit/` does not exist, create it with a file `audit/.gitignore` that contains the single line `*`. If it exists and holds this skill's `progress.md`, keep its files and only check `.gitignore`. This keeps the untracked records ignored by git. Do not edit files under `.git/` or the repository's own `.gitignore` for this.
-2. List the pages: id, file or route, and the representative state of each (for example, logged out, cart empty). Mobile width is a separate check. Screens you cannot open stay `unchecked`; do not guess them.
+2. List the pages: id, file or route, and address. Widths and states are listed in stage 1. Set `run_id` (the UTC time now), and `fix_mode` as `reference/progress-format.md` says.
+   Find out who serves the site: an address the person gave or a server already running, or else start the project's own dev or preview command yourself. Write `site.url` and `site.served_by`.
 3. Check the environment, separately from the skills, and write what you find to `progress.md`:
    - Hooks in user, project and plugin settings that run on edits. Their handling is asked in bundle 1. Do not change settings yourself.
    - Connected tools that can write outside (tickets, wikis, chat, issues): the tools you can call in this session; not tools a plugin only lists, and not ones that need a sign-in first.
    - Whether you can call a browser tool, a subagent tool and a question tool in this session (`browser_tool`, `subagent_tool`, `question_tool`).
+   - The browser, one thing at a time, on the site itself: open the address; set a real width and read `innerWidth` back; click; press Tab and see focus move; scroll; run a script in the page; read computed values and element rects; add a style to the page, read it, remove it and confirm it is gone; get a picture or values back. Write each as `yes` or `no` under `environment.browser`.
+   - If any of these is `no`: say at once what cannot be done and which cells it will leave unseen (without scripts or values, every fix is also asked as visible), and ask in one line, with numbered choices, whether to go on. Set stage 0 `waiting-for-person`, put the question in `next`, and end the turn. Going on means those cells stay `unseen` with that reason.
    - The model and OS in use. With a non-Claude model, require stricter evidence at every stage.
    - What the chosen card needs (node, python, browser). Missing needs make that judge unavailable.
 4. Find design skills: the skill list you can see, plus the skill folders (`$HOME/.claude/skills`, the project's `.claude/skills`, installed plugins), because skills with `disable-model-invocation: true` are hidden from you.
@@ -30,5 +33,5 @@
 - `git ls-files -- audit/` is not empty, the branch to switch to tracks files under `audit/`, or `audit` exists but is not this skill's (a file, a link, or a folder without `progress.md`). Ask the person.
 
 ## Evidence of done
-- `audit/progress.md` with pages, judge, card, version, helpers, environment.
+- `audit/progress.md` with pages, `run_id`, `fix_mode`, site, judge, card, version, helpers, environment with each browser item.
 - The branch exists, `git check-ignore -q audit/progress.md` succeeds, `git ls-files -- audit/` is empty, and `git status --porcelain` is empty.

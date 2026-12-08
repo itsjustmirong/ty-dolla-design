@@ -8,7 +8,7 @@ argument-hint: "[stage] [page]"
 
 A procedure skill. It keeps the order of work, the records, and the safety rules. It does not judge whether a design is good: that judgment comes from the chosen design skill, from DESIGN.md, or from the person.
 
-Status: version 0.1.5, manual mode for an existing site. Automatic mode, the picture decision screen, and the new-site path come later.
+Status: test build `b-test` on top of version 0.1.5, manual mode for an existing site. Not for release. It looks at the rendered site in a browser, and it has two fixing modes for a comparison test (`fix_mode` in `reference/progress-format.md`). Automatic mode and the new-site path come later.
 
 ## Language
 
@@ -18,10 +18,10 @@ Reply in the language the user writes in. Inside `audit/`, write prose in that l
 
 1. Read `reference/rules.md`. It applies to every stage.
 2. Read `audit/progress.md` in the site repository. If it is missing, start at stage 0. A `DESIGN.md` that already exists is treated as a draft.
-3. Open `reference/progress-format.md` and run its resume check, whatever the current stage's status, `waiting-for-person` included. If evidence for a `done` stage is missing, set that stage back to `in-progress` and say so.
+3. Open `reference/progress-format.md` and run its resume check, whatever the current stage's status, `waiting-for-person` included. It also handles a marker `audit/fixing.txt` left by a cut-off fix. If evidence for a `done` stage is missing, set that stage back to `in-progress` and say so.
 4. Say in one line where things stand: "Stage N: <name>. Next: <one action>."
-5. If, after the resume check, the current stage is still `waiting-for-person` and the message holds no answer, show again what was sent: in stage 0 the numbered choice in `next`; otherwise the sent bundle from `audit/`, checking each recorded CSS effect in it first as `reference/rules.md` says. Keep what the resume check changed, and change no other file or state. Do not send it as a new bundle.
-6. Open only the current stage file from the table below and the cards named in `progress.md` (and `cards/no-skill.md` when a rule says this stage uses it). Do not open other stage files.
+5. If, after the resume check, the current stage is still `waiting-for-person` and the message holds no answer, show again what was sent: in stage 0 the numbered choice in `next`; otherwise the saved text of the sent bundle in `audit/sent/`, word for word. If a CSS effect in it can no longer be confirmed in the current code (`reference/rules.md`), add a note after the text; do not change the text. Keep what the resume check changed, and change no other file or state. Do not send it as a new bundle.
+6. Open only the current stage file from the table below and the cards named in `progress.md` (and `cards/no-skill.md` when a rule says this stage uses it; in stages 5 and 6 also `cards/impeccable-fix.md`). Do not open other stage files.
 7. Do the stage. Write `audit/progress.md` last.
 8. End the turn with exactly one of the following. A done phrase is the last line, even after a long summary; it may be translated into the user's language if `/clear` and the stage number or page id stay as they are. Tools read `audit/`, not this phrase.
    - Stage done: "Stage N done. Run `/clear`, then run this skill again."
@@ -55,4 +55,5 @@ Reply in the language the user writes in. Inside `audit/`, write prose in that l
 - `reference/decisions-format.md`: the decision list (`audit/decisions.json`).
 - `reference/lists-format.md`: fix lists and the question list.
 - `reference/findings-format.md`: how to write down what a design skill reported.
-- `cards/`: one card per design skill call. `cards/no-skill.md` is used when no design skill judges. `cards/_template.md` is the form for new cards.
+- `cards/`: one card per design skill call. `cards/no-skill.md` is used when no design skill judges. `cards/impeccable-fix.md` is how stages 5 and 6 fix an item in each `fix_mode`. `cards/_template.md` is the form for new cards.
+- `../../hooks/` (plugin root): hooks that keep edits inside the item being fixed. They do nothing unless `audit/fixing.txt` exists (`reference/rules.md`, "Fixing").

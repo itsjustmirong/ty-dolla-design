@@ -14,6 +14,7 @@ Stage 2 writes it. It is the source of truth: DESIGN.md is made from it, not the
       "frequency": {"0.02em": 3, "none": 9},
       "proposal": "No letter spacing on headings",
       "evidence": ["styles/news.css:8", "styles/team.css:21"],
+      "findings": ["F-1-site-04"],
       "source": "observation",
       "prefill": "recommended",
       "must_ask": null,
@@ -36,9 +37,9 @@ Stage 2 writes it. It is the source of truth: DESIGN.md is made from it, not the
 - `must_ask`: `null`, or one of:
   - `not-knowable-from-site`: the site alone cannot tell (for example, which brand color is official).
   - `big-mood-change`: the change would shift the site's overall feel.
-  Must-ask items left unanswered become `keep` ("leave as is").
-  Prefilled items left unanswered take their prefill (`recommended` or `keep`). "All as recommended" also copies each prefilled item's `prefill` into `choice`.
-- `choice`: `unset` | `recommended` | `keep` | `different`.
+  "All as recommended" copies each prefilled item's `prefill` into `choice`. An item left unanswered takes no default: its `choice` is `no-answer`.
+- `findings`: the finding IDs this decision comes from; `[]` for one made from observation only.
+- `choice`: `unset` | `recommended` | `keep` | `different` | `no-answer`. A `no-answer` decision makes no rule in DESIGN.md and no fix.
 - `different_text`: the person's words for `different`, kept as written.
 - `status`: `prefilled` | `must-ask` | `approved`.
 - `keep` on an item whose current values differ means "not unified": DESIGN.md records the current values as allowed and does not pick one.
