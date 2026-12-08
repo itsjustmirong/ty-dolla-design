@@ -2,9 +2,11 @@
 
 A Claude skill that records the design direction a design skill set for an existing website, and keeps later work consistent with it.
 
-It is a procedure, not a designer. A design skill or a person decides what is good. This skill keeps the order of work, collects decisions into a few batches of questions, writes the approved decisions into `DESIGN.md`, checks each page against it, and changes only what a person approved, one commit per item.
+It is a procedure, not a designer. A design skill or a person decides what is good. This skill keeps the order of work, collects decisions into a few batches of questions, writes the approved decisions into `DESIGN.md`, checks each page against it, and commits only items a person approved, one commit per item.
 
-**Status: 0.1.4, early.** Manual mode for an existing site. It has run end to end on one practice site in scripted test runs, with a script answering as the person. It has not been used on a real site yet, and in those runs it read the code without rendering pages, so mobile widths were not checked.
+**Status: 0.1.5, early.** Manual mode for an existing site. It has only been tested on one practice site in scripted runs, with a script answering as the person. It has not been used on a real site yet, and pages were read as code without rendering, so mobile widths were not checked.
+
+**Known limits.** A shared CSS change can also affect another page, and in testing the skill sometimes kept such a fix (2 of 35 runs of one hard case); its summary before merging does not point to that page. Before merging, compare every page that loads the changed stylesheet before and after the fix. Test results and other limits for each version are in [CHANGELOG.md](CHANGELOG.md).
 
 ## Use
 
