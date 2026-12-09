@@ -18,3 +18,27 @@ One card per call, not per skill: the same skill's audit and critique calls get 
 | Own-taste warning | one or two rules of its own it flags even when the site is consistent |
 
 A card the model filled stays `unverified` until one page was run and the card matched what happened. Choosing the skill does not make it verified.
+
+## Fixing (fix cards only)
+
+A fix card (`<skill>-fix.md`, Role `fixer`) says how stages 5 and 6 can use this skill's guidance to change one approved row. Add it only after reading the skill's files; until one page was fixed with it, its Verification is `unverified`.
+
+| Field | Content |
+|---|---|
+| Command possible | `yes`: which commands fix one item, and how the scope is passed (the fixed call form); `no`: `fix_mode: command` falls back to reference mode for this skill |
+| Reference possible | `yes`: the files to read; `no`: kinds fall to borrowed guidance or `cards/no-skill.md` |
+| Side effects | paths the commands or the reading write (these become the marker's `side=` lines), questions they ask, subagents they start |
+
+One row per kind (`reference/lists-format.md`), in this order. A kind with no guidance says `none` in both columns.
+
+| kind | covers | command | reference (file: section) | conflicting guidance, and how it is ignored | side effects |
+|---|---|---|---|---|---|
+| `type` | font, size, weight, line height, letter spacing | | | | |
+| `color` | colors, contrast | | | | |
+| `layout` | spacing, alignment, sizes, breakpoints | | | | |
+| `finishing` | borders, radius, shadows, outlines, states | | | | |
+| `edge-case` | errors, empty results, overflow, long text | | | | |
+| `naming` | renaming or merging tokens and class names | | | | |
+| `copy` | words on the page | | | | |
+| `accessibility` | focus, labels, contrast targets, keyboard | | | | |
+| `motion` | transitions, animation, reduced motion | | | | |
