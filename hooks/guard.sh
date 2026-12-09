@@ -10,72 +10,100 @@
 # Marker lines (one key=value per line; file= and side= may repeat):
 #   ty-dolla-design fixing 1
 #   run=<run_id in audit/progress.md>  item=<item id>  base=<HEAD at item start>
+#   attempt=<1 or 2>
 #   file=<repo-relative path the item may change>
 #   side=<repo-relative path prefix a card may write as a side effect>
-# Trailing spaces and CR are ignored.
+# Trailing spaces, CR and trailing empty lines are ignored.
 #
 # Writing the marker (PreToolUse on Write of audit/fixing.txt, no marker yet):
 # allowed only if the content is well formed, run= matches progress.md, base=
 # is HEAD, the tree is clean apart from audit/ and the side= paths, and
-# scripts/gate.sh passes for "fix <item>" (stage 4 records complete, bundle 2
-# answered, the item approved). Then the content's hash goes to
+# scripts/gate.sh passes for "fix <item> <marker>" (stage 4 records complete,
+# bundle 2 answered, the item approved, file= the row's files, side= paths
+# from progress.md). Then the content's hash and the session go to
 # audit/fixing.ok. A marker whose hash is not there (for example one written
-# by a shell command) counts as not written through the gate.
+# by a shell command), or one written in another session, counts as not
+# written through the gate.
 #
 # Modes:
 #   pre        PreToolUse on Edit/Write: deny paths outside the item's files.
-#   post-edit  PostToolUse on Edit/Write: short note of changed files and lines
-#              (exit 0 with additionalContext); problems with exit 2.
+#   post-edit  PostToolUse on Edit/Write: logs "write <path>" (the file this
+#              event wrote, the only proof of origin the resume check uses),
+#              short note of changed files and lines (exit 0 with
+#              additionalContext); problems with exit 2.
 #   post-bash  PostToolUse on Bash: speak only if something is out of scope
 #              (exit 2), and not twice in a row for the same problem.
 # Edits under audit/ get no note and no problem report.
 #
-# Needs bash and git. The hook input is read with jq, or with python3 -I if jq
-# is missing; if neither works, pre denies while a marker exists.
+# Needs bash, git, awk and sed. The hook input is read with jq, else python3
+# -I, else scripts/json-read.awk. If the input cannot be read at all, pre
+# denies, with the reason, while a marker exists or when the input names the
+# marker.
 
 mode="$1"
 input="$(cat)"
 here="$(cd "$(dirname "$0")" && pwd -P)"
-gate="$here/../skills/ty-dolla-design/scripts/gate.sh"
+scripts="$here/../skills/ty-dolla-design/scripts"
+gate="$scripts/gate.sh"
 MARK1="ty-dolla-design fixing 1"
 
 have_jq=0; have_py=0
 command -v jq >/dev/null 2>&1 && have_jq=1
 command -v python3 >/dev/null 2>&1 && have_py=1
 
-# jfield <jq filter> <python expression on d>: prints a string field, raw.
+# jfield <path>: prints the string at a dotted path of the input (for
+# example tool_input.file_path), raw; empty if it is not there. Returns 1 if
+# the input is not JSON.
 jfield() {
+  local v rc
   if [ $have_jq = 1 ]; then
-    printf '%s' "$input" | jq -j "$1" 2>/dev/null
+    printf '%s' "$input" | jq -e . >/dev/null 2>&1 || return 1
+    printf '%s' "$input" | jq -j --arg p "$1" 'getpath($p | split(".")) | strings' 2>/dev/null
   elif [ $have_py = 1 ]; then
     printf '%s' "$input" | python3 -I -c '
 import json, sys
 d = json.load(sys.stdin)
-v = eval(sys.argv[1], {}, {"d": d})
-sys.stdout.write(v if isinstance(v, str) else "")' "$2" 2>/dev/null
+for k in sys.argv[1].split("."):
+    d = d.get(k) if isinstance(d, dict) else None
+sys.stdout.write(d if isinstance(d, str) else "")' "$1" 2>/dev/null
   else
-    return 1
+    printf '%s' "$input" | LC_ALL=C awk -v want="$1" -f "$scripts/json-read.awk" 2>/dev/null
+    rc=$?
+    [ $rc = 2 ] && return 1
+    return 0
   fi
 }
 
 trim() { tr -d '\r' | sed 's/[[:space:]]*$//'; }
 
-# Finds the site repo: the first of cwd, CLAUDE_PROJECT_DIR, PWD whose repo
-# has a marker. Sets root (physical path) or leaves it empty.
-cwd="$(jfield '.cwd // empty' 'd.get("cwd") or ""')"
+# norm_hash <file>: hash of the text with CR, trailing spaces and trailing
+# empty lines removed, so a missing or extra final newline does not matter.
+norm_hash() {
+  trim < "$1" | awk '{ a[NR] = $0; if ($0 != "") last = NR } END { for (i = 1; i <= last; i++) print a[i] }' \
+    | git hash-object --stdin
+}
+
+json_ok=1
+cwd="$(jfield cwd)" || json_ok=0
+session="$(jfield session_id)"
+
+# Finds the site repo: the repo of the first of cwd, CLAUDE_PROJECT_DIR, PWD
+# that is inside one. Sets root (physical path) if that repo has a marker,
+# else leaves it empty. Another repo's marker never applies.
 root=""
 for start in "$cwd" "${CLAUDE_PROJECT_DIR:-}" "$PWD"; do
   [ -n "$start" ] && [ -d "$start" ] || continue
   r="$(git -C "$start" rev-parse --show-toplevel 2>/dev/null)" || continue
   r="$(cd "$r" && pwd -P)" || continue
-  if [ -f "$r/audit/fixing.txt" ]; then root="$r"; break; fi
+  [ -f "$r/audit/fixing.txt" ] && root="$r"
+  break
 done
 
 # read_path <repo>: reads the edited path into fp (physical) and rel
 # (relative to <repo>, empty if outside it). Returns 1 if it cannot be read.
 read_path() {
-  fp="$(jfield '.tool_input.file_path // .tool_input.notebook_path // empty' \
-    'd.get("tool_input", {}).get("file_path") or d.get("tool_input", {}).get("notebook_path") or ""')" || return 1
+  fp="$(jfield tool_input.file_path)" || return 1
+  [ -n "$fp" ] || fp="$(jfield tool_input.notebook_path)" || return 1
   rel=""
   [ -n "$fp" ] || return 1
   case "$fp" in /*) ;; *) fp="${cwd:-$PWD}/$fp" ;; esac
@@ -116,6 +144,7 @@ marker_errors() {
   [ -n "$run" ] && [ -n "$pr" ] && [ "$run" != "$pr" ] && echo "run=$run is not the run_id $pr in audit/progress.md"
   [ -n "$(mval "$f" item | head -n 1)" ] || echo "no item= line"
   [ -n "$(mval "$f" base | head -n 1)" ] || echo "no base= line"
+  case "$(mval "$f" attempt | head -n 1)" in 1|2) ;; *) echo "no attempt= line with 1 or 2" ;; esac
   n="$(mval "$f" file | grep -c .)"
   [ "$n" -gt 0 ] || echo "no file= line"
 }
@@ -123,8 +152,8 @@ marker_errors() {
 note() {
   local tag=""
   case "${rel##*/}" in ty-dolla-design-selftest-*) tag=" selftest" ;; esac
-  printf '%s %s run=%s item=%s%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$mode" \
-    "${m_run:-?}" "${item:-?}" "$tag" "$1" >> "$root/audit/hook-log.txt" 2>/dev/null
+  printf '%s %s run=%s item=%s attempt=%s%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$mode" \
+    "${m_run:-?}" "${item:-?}" "${attempt:-?}" "$tag" "$1" >> "$root/audit/hook-log.txt" 2>/dev/null
 }
 
 deny() {
@@ -139,23 +168,28 @@ one_line() { printf '%s' "$1" | tr '\n' ';' | sed 's/;*$//; s/;\([^ ]\)/; \1/g';
 if [ -z "$root" ]; then
   [ "$mode" = pre ] || exit 0
   # Only a write of a new marker is checked here.
-  read_path "" || exit 0
+  if ! read_path ""; then
+    if [ $json_ok = 0 ]; then
+      case "$input" in *fixing.txt*) deny "The hook could not read its input as JSON, and it names the marker; the marker was not checked" ;; esac
+    fi
+    exit 0
+  fi
   case "$fp" in */audit/fixing.txt) ;; *) exit 0 ;; esac
   r="$(git -C "$(dirname "$(dirname "$fp")")" rev-parse --show-toplevel 2>/dev/null)" || exit 0
   r="$(cd "$r" && pwd -P)" || exit 0
   [ "$fp" = "$r/audit/fixing.txt" ] || exit 0
   root="$r"
   rel=audit/fixing.txt
-  tool="$(jfield '.tool_name // empty' 'd.get("tool_name") or ""')"
+  tool="$(jfield tool_name)"
   [ "$tool" = Write ] || deny "Write the marker audit/fixing.txt whole, with the Write tool"
   tmp="$(mktemp)" || deny "The hook could not make a temporary file"
   trap 'rm -f "$tmp"' EXIT
-  jfield '.tool_input.content // empty' 'd.get("tool_input", {}).get("content") or ""' > "$tmp" \
-    || deny "The hook could not read the marker content (it needs jq or python3)"
+  jfield tool_input.content > "$tmp" || deny "The hook could not read the marker content from its input"
   errs="$(marker_errors "$tmp" "$root")"
   m_run="$(mval "$tmp" run | head -n 1)"
   item="$(mval "$tmp" item | head -n 1)"
   base="$(mval "$tmp" base | head -n 1)"
+  attempt="$(mval "$tmp" attempt | head -n 1)"
   head="$(git -C "$root" rev-parse HEAD 2>/dev/null)"
   if [ -n "$base" ] && [ "$(git -C "$root" rev-parse -q --verify "$base^{commit}" 2>/dev/null)" != "$head" ]; then
     errs="$errs
@@ -178,14 +212,16 @@ the tree is not clean outside audit/ and the side= paths:$dirty (a side-effect p
   if [ -z "$(printf '%s' "$errs" | grep .)" ]; then
     if [ ! -f "$gate" ]; then
       errs="the gate script is missing: $gate"
-    elif ! gout="$(cd "$root" && bash "$gate" fix "$item" 2>&1)"; then
+    elif ! gout="$(cd "$root" && bash "$gate" fix "$item" "$tmp" 2>&1)"; then
       errs="$(printf '%s\n' "$gout" | grep -E '^(FAIL|gate)' | head -n 20)"
+      # A gate that failed without its usual lines still refuses, with what it printed.
+      [ -n "$(printf '%s' "$errs" | grep .)" ] || errs="scripts/gate.sh failed: $(printf '%s\n' "$gout" | grep . | tail -n 3)"
     fi
   fi
   if [ -n "$(printf '%s' "$errs" | grep .)" ]; then
     deny "Marker refused: $(one_line "$(printf '%s' "$errs" | grep .)")"
   fi
-  git -C "$root" hash-object --no-filters -- "$tmp" > "$root/audit/fixing.ok"
+  printf '%s %s\n' "$(norm_hash "$tmp")" "${session:--}" > "$root/audit/fixing.ok"
   note "marker accepted, gate passed"
   exit 0
 fi
@@ -195,14 +231,21 @@ marker="$root/audit/fixing.txt"
 m_run="$(mval "$marker" run | head -n 1)"
 item="$(mval "$marker" item | head -n 1)"
 base="$(mval "$marker" base | head -n 1)"
+attempt="$(mval "$marker" attempt | head -n 1)"
 files="$(mval "$marker" file)"
 sides="$(mval "$marker" side)"
 merrs="$(marker_errors "$marker" "$root")"
 if [ -z "$merrs" ]; then
-  h="$(git -C "$root" hash-object --no-filters -- "$marker" 2>/dev/null)"
-  grep -qx "$h" "$root/audit/fixing.ok" 2>/dev/null \
-    || merrs="the marker was not written through the gate (Write, after scripts/gate.sh passed)"
+  h="$(norm_hash "$marker" 2>/dev/null)"
+  okline="$(grep -m 1 "^$h " "$root/audit/fixing.ok" 2>/dev/null)"
+  oks="${okline#* }"
+  if [ -z "$okline" ]; then
+    merrs="the marker was not written through the gate (Write, after scripts/gate.sh passed)"
+  elif [ -n "$session" ] && [ "$oks" != "-" ] && [ "$oks" != "$session" ]; then
+    merrs="the marker was written in another session ($oks)"
+  fi
 fi
+[ $json_ok = 1 ] || merrs="${merrs:+$merrs; }the hook could not read its input as JSON"
 
 in_files() {
   local f
@@ -227,14 +270,14 @@ guarded_name() {
 }
 
 if [ "$mode" = pre ]; then
-  read_path "$root" || deny "The hook could not read the file path from its input (it needs jq or python3)"
+  read_path "$root" || deny "The hook could not read the file path from its input (not JSON)"
   [ -n "$rel" ] || deny "$fp is outside the site repository $root"
   case "$rel" in
     audit/fixing.txt) deny "The marker is not edited while it exists. Remove it with rm at the end of the item, then Write a new one" ;;
     audit/fixing.ok|audit/hook-log.txt|audit/hook-last.txt) deny "$rel is written only by the hooks" ;;
   esac
   case "$rel" in audit/*) exit 0 ;; esac
-  [ -z "$merrs" ] || deny "The marker is not valid: $(one_line "$merrs"). Remove it with rm and Write it again"
+  [ -z "$merrs" ] || deny "The marker is not valid: $(one_line "$merrs"). Remove it with rm and Write it again, or, if the item was cut off, run the resume check"
   guarded_name "$rel" && deny "PRODUCT.md and DESIGN.md are not changed in stages 5 and 6"
   in_files "$rel" && exit 0
   in_sides "$rel" && { note "side $rel"; exit 0; }
@@ -244,8 +287,10 @@ fi
 # post-edit and post-bash
 if [ "$mode" = post-edit ]; then
   # No note for the skill's own records under audit/.
-  if read_path "$root" && case "$rel" in audit/*) true ;; *) false ;; esac; then
-    exit 0
+  if read_path "$root"; then
+    case "$rel" in audit/*) exit 0 ;; esac
+    # The file this event wrote: the proof of origin for the resume check.
+    [ -n "$rel" ] && note "write $rel"
   fi
 fi
 

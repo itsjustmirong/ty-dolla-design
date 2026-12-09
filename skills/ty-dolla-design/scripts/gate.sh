@@ -3,25 +3,31 @@
 # enough to end a stage. Run it from the site repository root:
 #
 #   bash <skill folder>/scripts/gate.sh <stage 0..7>
-#   bash <skill folder>/scripts/gate.sh fix <item id>   (before writing the marker)
+#   bash <skill folder>/scripts/gate.sh fix <item id> [<marker file>]
+#   bash <skill folder>/scripts/gate.sh progress     (after each write of progress.md)
 #
-# Prints one "FAIL: ..." line per problem, then "gate <what>: pass" or
-# "gate <what>: fail (<n>)". Exit 0 on pass, 1 on fail, 2 on bad use.
-# Write the last line in the stage's evidence (`gate:`).
+# Prints one "FAIL: ..." line per problem, "note: ..." lines that are not
+# problems, then "gate <what>: pass" or "gate <what>: fail (<n>)". Exit 0 on
+# pass, 1 on fail, 2 on bad use. Write the last line in the stage's evidence
+# (`gate:`).
 #
 # Limit: it reads only the records. It cannot tell whether a record is true,
-# and it cannot make anyone run it. The plugin hook runs "fix <item>" before
-# it lets the fixing marker be written; nothing else calls it by itself.
+# and it cannot make anyone run it. The plugin hook runs "fix <item> <marker>"
+# before it lets the fixing marker be written; nothing else calls it by itself.
 #
-# Needs bash, awk and git. YAML (the block in progress.md) is parsed with ruby,
-# or python3 -I with PyYAML; JSON with jq or python3 -I.
+# Needs only bash, git, awk, sed, grep and sort. The yaml block of
+# progress.md is always read with scripts/yaml-read.awk; if ruby, or python3
+# with PyYAML, is here, it is also parsed as YAML. JSON is read with jq, else
+# python3 -I, else scripts/json-read.awk.
 
+here="$(cd "$(dirname "$0")" && pwd -P)"
 what="$1"
 arg="$2"
+mfile="$3"
 case "$what" in
-  [0-7]) ;;
-  fix) [ -n "$arg" ] || { echo "usage: gate.sh fix <item id>" >&2; exit 2; } ;;
-  *) echo "usage: gate.sh <0..7> | fix <item id>" >&2; exit 2 ;;
+  [0-7]|progress) ;;
+  fix) [ -n "$arg" ] || { echo "usage: gate.sh fix <item id> [<marker file>]" >&2; exit 2; } ;;
+  *) echo "usage: gate.sh <0..7> | fix <item id> [<marker file>] | progress" >&2; exit 2 ;;
 esac
 
 fails=0
@@ -29,77 +35,83 @@ fail() { echo "FAIL: $*"; fails=$((fails + 1)); }
 
 A=audit
 P="$A/progress.md"
+KINDS="type color layout finishing edge-case naming copy accessibility motion none"
 
 # ---------------------------------------------------------------- progress.md
-# Flattens the yaml block into "key=value" lines (nested keys joined by ".",
-# list items by index), or prints "PARSE-ERROR: ..." .
+# flat: "key=value" lines of the yaml block (reference/progress-format.md).
 flat=""
-if [ ! -f "$P" ]; then
-  fail "$P is missing"
-else
+read_progress() {
+  local block out rc tmp
+  if [ ! -f "$P" ]; then fail "$P is missing"; return; fi
   block="$(awk 'NR==1 && !/^```yaml[[:space:]]*$/ {exit} NR==1 {next} /^```[[:space:]]*$/ {exit} {print}' "$P")"
-  if [ -z "$block" ]; then
-    fail "$P does not start with a \`\`\`yaml block"
-  elif command -v ruby >/dev/null 2>&1; then
-    flat="$(printf '%s\n' "$block" | ruby -ryaml -rdate -e '
+  if [ -z "$block" ]; then fail "$P does not start with a \`\`\`yaml block, or the block is empty"; return; fi
+
+  # 1. As YAML, with a library if one is here: ruby, else python3 with PyYAML.
+  rc=9
+  if command -v ruby >/dev/null 2>&1; then
+    out="$(printf '%s\n' "$block" | ruby -ryaml -rdate -e '
       begin
-        d = YAML.safe_load(STDIN.read, [Date, Time], [], true)
-      rescue Exception => e
-        puts "PARSE-ERROR: #{e.message.lines.first.strip}"; exit
+        d = YAML.safe_load(STDIN.read, permitted_classes: [Date, Time], aliases: true)
+      rescue Psych::Exception => e
+        puts e.message.lines.first.to_s.strip; exit 3
       end
-      def walk(v, k)
-        case v
-        when Hash then v.each { |a, b| walk(b, k.empty? ? a.to_s : "#{k}.#{a}") }
-        when Array then v.each_with_index { |b, i| walk(b, "#{k}.#{i}") }
-        else puts "#{k}=#{v}"
-        end
-      end
-      d.is_a?(Hash) ? walk(d, "") : puts("PARSE-ERROR: not a mapping")' 2>&1)" \
-      || flat="PARSE-ERROR: the YAML parser (ruby) failed: $(printf '%s' "$flat" | head -n 1)"
-  elif command -v python3 >/dev/null 2>&1 && python3 -I -c 'import yaml' 2>/dev/null; then
-    flat="$(printf '%s\n' "$block" | python3 -I -c '
+      exit(d.is_a?(Hash) ? 0 : 5)' 2>&1)"
+    rc=$?
+  fi
+  if [ $rc != 0 ] && [ $rc != 3 ] && [ $rc != 5 ] && command -v python3 >/dev/null 2>&1 \
+      && python3 -I -c 'import yaml' 2>/dev/null; then
+    out="$(printf '%s\n' "$block" | python3 -I -c '
 import sys, yaml
 try:
     d = yaml.safe_load(sys.stdin.read())
-except Exception as e:
-    print("PARSE-ERROR: " + str(e).splitlines()[0]); sys.exit()
-def walk(v, k):
-    if isinstance(v, dict):
-        for a, b in v.items(): walk(b, str(a) if not k else k + "." + str(a))
-    elif isinstance(v, list):
-        for i, b in enumerate(v): walk(b, k + "." + str(i))
-    else:
-        print(k + "=" + ("" if v is None else str(v)))
-walk(d, "") if isinstance(d, dict) else print("PARSE-ERROR: not a mapping")' 2>&1)" \
-      || flat="PARSE-ERROR: the YAML parser (python3) failed: $(printf '%s' "$flat" | head -n 1)"
-  else
-    fail "no YAML parser here (ruby, or python3 with PyYAML); $P could not be checked"
+except yaml.YAMLError as e:
+    print(str(e).splitlines()[0]); sys.exit(3)
+sys.exit(0 if isinstance(d, dict) else 5)' 2>&1)"
+    rc=$?
   fi
-  case "$flat" in PARSE-ERROR*) fail "$P: the yaml block does not parse: ${flat#PARSE-ERROR: }"; flat="" ;; esac
-fi
+  case $rc in
+    0) ;;
+    3) fail "$P: the yaml block does not parse as YAML: $(printf '%s' "$out" | head -n 1)" ;;
+    5) fail "$P: the yaml block is not a mapping" ;;
+    *) echo "note: no working YAML library here (ruby, or python3 with PyYAML); $P was read with the awk reader only" ;;
+  esac
+
+  # 2. Always with the awk reader: the subset every machine can read. The
+  #    values the gate uses come from here, so they are the same everywhere.
+  tmp="$(mktemp)" || { fail "could not make a temporary file"; return; }
+  if ! flat="$(printf '%s\n' "$block" | LC_ALL=C awk -f "$here/yaml-read.awk" 2>"$tmp")"; then
+    fail "$P: the yaml block is outside the allowed subset (reference/progress-format.md): $(head -n 1 "$tmp")"
+    flat=""
+  fi
+  rm -f "$tmp"
+}
 pv() { printf '%s\n' "$flat" | sed -n "s/^$1=//p" | head -n 1; }
 
-if [ -n "$flat" ]; then
+check_progress() {
+  read_progress
+  [ -n "$flat" ] || return
   [ -n "$(pv run_id)" ] || fail "progress.md: run_id is empty"
   case "$(pv fix_mode)" in command|reference) ;; *) fail "progress.md: fix_mode is not command or reference" ;; esac
   printf '%s\n' "$flat" | grep -q '^pages\.0\.id=' || fail "progress.md: no pages"
-fi
+}
 
 # ------------------------------------------------------------ Markdown tables
+SPLIT='
+  function split_row(line, out,   n, i) {
+    gsub(/\\\|/, "\001", line)
+    sub(/^[[:space:]]*\|/, "", line); sub(/\|[[:space:]]*$/, "", line)
+    n = split(line, out, "|")
+    for (i = 1; i <= n; i++) { gsub(/^[[:space:]]+|[[:space:]]+$/, "", out[i]); gsub("\001", "\\|", out[i]) }
+    return n
+  }'
+
 # rows <file> <col>...: prints the rows of every table in <file> that has all
 # the named columns, those columns only, separated by \037, cells trimmed. An
 # escaped pipe "\|" stays inside its cell.
 rows() {
   local f="$1"; shift
   [ -f "$f" ] || return 0
-  awk -v want="$*" '
-    function split_row(line, out,   n, i) {
-      gsub(/\\\|/, "\001", line)
-      sub(/^[[:space:]]*\|/, "", line); sub(/\|[[:space:]]*$/, "", line)
-      n = split(line, out, "|")
-      for (i = 1; i <= n; i++) { gsub(/^[[:space:]]+|[[:space:]]+$/, "", out[i]); gsub("\001", "\\|", out[i]) }
-      return n
-    }
+  awk -v want="$*" "$SPLIT"'
     BEGIN { nw = split(want, w, " ") }
     /^[[:space:]]*\|/ {
       if (!intable) {
@@ -117,12 +129,40 @@ rows() {
   ' "$f"
 }
 
+# missing_cols <file> <id regex> <col>...: fails for each table whose rows
+# hold an id matching the regex in the first column but that lacks one of the
+# named columns, so such a table is not skipped without a word.
+missing_cols() {
+  local f="$1" re="$2" line; shift 2
+  [ -f "$f" ] || return 0
+  while IFS= read -r line; do
+    [ -n "$line" ] && fail "$f: $line"
+  done < <(awk -v want="$*" -v re="$re" "$SPLIT"'
+    BEGIN { nw = split(want, w, " ") }
+    /^[[:space:]]*\|/ {
+      if (!intable) {
+        n = split_row($0, h); miss = ""
+        for (j = 1; j <= nw; j++) { hit = 0; for (i = 1; i <= n; i++) if (tolower(h[i]) == tolower(w[j])) hit = 1; if (!hit) miss = miss " " w[j] }
+        intable = 1; sep = 1; told = 0; next
+      }
+      if (sep) { sep = 0; if ($0 ~ /^[[:space:]]*\|[[:space:]]*:?-/) next }
+      split_row($0, c)
+      if (miss != "" && !told && c[1] ~ re) { print "the table with row " c[1] " has no column:" miss; told = 1 }
+      next
+    }
+    { intable = 0 }
+  ' "$f")
+}
+
+FIND_RE='^F-'
+FIX_RE='^(C[0-9]|P-)'
 finding_files() { ls "$A/design-system.md" "$A"/pages/*.md "$A/final-check.md" 2>/dev/null; }
 fix_files() { ls "$A/common.md" "$A"/pages/*.md 2>/dev/null; }
 
 check_findings() {
   local f id st
   for f in $(finding_files); do
+    missing_cols "$f" "$FIND_RE" id where cell what evidence kind source original status
     while IFS=$'\037' read -r id _ st; do
       [ -n "$id" ] || continue
       case "$st" in
@@ -134,12 +174,17 @@ check_findings() {
   done
 }
 
+# Also sets cells_pages: the page part of every cell, one per line.
 check_targets() {
-  local n=0 cell st href width actions state obs reason
+  local n=0 cell st href width actions state obs reason total
+  cells_pages=""
   [ -f "$A/targets.md" ] || { fail "$A/targets.md is missing"; return; }
+  missing_cols "$A/targets.md" '.' cell how check roles source status href width actions state observation reason
   while IFS=$'\037' read -r cell st href width actions state obs reason; do
     [ -n "$cell" ] || continue
     n=$((n + 1))
+    cells_pages="$cells_pages
+$(printf '%s' "$cell" | sed 's/[[:space:]]*\\\{0,1\}|.*//')"
     case "$st" in
       seen)
         local miss=""
@@ -154,96 +199,157 @@ check_targets() {
     esac
   done < <(rows "$A/targets.md" cell status href width actions state observation reason)
   [ $n -gt 0 ] || fail "targets.md has no cells"
+  total="$(pv 'targets\.total')"
+  [ -z "$flat" ] || [ "$total" = "$n" ] || fail "targets.md has $n cells, but targets.total in progress.md is \"$total\""
 }
 
+# check_fix_rows [asked]: kind, visibility and status of every fix row. With
+# "asked", only rows already sent to the person (asked_in not empty), so a row
+# found during fixing does not block the other items.
 check_fix_rows() {
-  local f id kind vis st
+  local f id kind vis st asked
   for f in $(fix_files); do
-    while IFS=$'\037' read -r id kind vis st; do
+    missing_cols "$f" "$FIX_RE" id decision finding files selectors change kind visibility pages affects asked_in approved_in status commit
+    while IFS=$'\037' read -r id kind vis st asked; do
       [ -n "$id" ] || continue
-      case "$kind" in type|color|layout|finishing|edge-case|naming|copy|accessibility|motion|none) ;;
-        *) fail "$f: row $id has kind \"$kind\"" ;; esac
+      [ "$1" = asked ] && [ -z "$asked" ] && continue
+      case " $KINDS " in *" $kind "*) ;; *) fail "$f: row $id has kind \"$kind\"" ;; esac
       case "$vis" in visible*|not-visible*|measure-failed*) ;;
         *) fail "$f: row $id has no visibility result" ;; esac
       [ -n "$st" ] || fail "$f: row $id has no status"
-    done < <(rows "$f" id kind visibility status)
+    done < <(rows "$f" id kind visibility status asked_in)
   done
 }
 
 stage4() {
-  local id check
+  local i id check
   check_targets
   check_findings
-  check_fix_rows
-  for id in $(printf '%s\n' "$flat" | sed -n 's/^pages\.\([0-9]*\)\.id=.*/\1/p'); do
-    check="$(pv "pages\\.$id\\.check")"
+  check_fix_rows "$1"
+  [ -n "$flat" ] || return
+  for i in $(printf '%s\n' "$flat" | sed -n 's/^pages\.\([0-9]*\)\.id=.*/\1/p'); do
+    id="$(pv "pages\\.$i\\.id")"
+    check="$(pv "pages\\.$i\\.check")"
     case "$check" in checked|awaiting-answer) ;;
-      *) fail "progress.md: page $(pv "pages\\.$id\\.id") check is \"$check\"" ;; esac
+      *) fail "progress.md: page $id check is \"$check\"" ;; esac
+    [ -s "$A/pages/$id.md" ] || fail "$A/pages/$id.md is missing or empty"
+    printf '%s\n' "$cells_pages" | grep -qxF -- "$id" || fail "targets.md has no cell for page $id"
   done
 }
 
-json_ok() {
-  if command -v jq >/dev/null 2>&1; then jq -e . "$1" >/dev/null 2>&1
-  else python3 -I -c 'import json,sys; json.load(open(sys.argv[1]))' "$1" 2>/dev/null; fi
+# json_flat <file>: "path=value" lines, as scripts/json-read.awk prints them.
+json_flat() {
+  if command -v jq >/dev/null 2>&1; then
+    jq -r 'paths(scalars) as $p | ($p | map(tostring) | join(".")) + "=" + (getpath($p) | if . == null then "" else tostring end | gsub("\n"; " "))' "$1" 2>/dev/null
+  elif command -v python3 >/dev/null 2>&1; then
+    python3 -I -c '
+import json, sys
+def walk(v, k):
+    if isinstance(v, dict):
+        for a, b in v.items(): walk(b, a if not k else k + "." + a)
+    elif isinstance(v, list):
+        for i, b in enumerate(v): walk(b, k + "." + str(i))
+    else:
+        s = "" if v is None else ("true" if v is True else "false" if v is False else str(v))
+        print(k + "=" + s.replace("\n", " "))
+walk(json.load(open(sys.argv[1])), "")' "$1" 2>/dev/null
+  else
+    LC_ALL=C awk -f "$here/json-read.awk" "$1" 2>/dev/null
+  fi
 }
 
-choices() {
-  if command -v jq >/dev/null 2>&1; then jq -r '.items[] | "\(.id)\u001f\(.choice)"' "$1"
-  else python3 -I -c 'import json,sys
-for i in json.load(open(sys.argv[1]))["items"]: print(i.get("id","")+"\x1f"+str(i.get("choice","")))' "$1"; fi
+check_decisions() {
+  local j i id ch
+  if [ ! -s "$A/decisions.json" ]; then fail "$A/decisions.json is missing or empty"; return; fi
+  if ! j="$(json_flat "$A/decisions.json")"; then fail "decisions.json does not parse as JSON"; return; fi
+  printf '%s\n' "$j" | grep -qx 'format=1' || fail "decisions.json: format is not 1"
+  for i in $(printf '%s\n' "$j" | sed -n 's/^items\.\([0-9]*\)\..*/\1/p' | sort -un); do
+    id="$(printf '%s\n' "$j" | sed -n "s/^items\\.$i\\.id=//p")"
+    [ -n "$id" ] || fail "decisions.json: item $i has no id"
+    ch="$(printf '%s\n' "$j" | sed -n "s/^items\\.$i\\.choice=//p")"
+    case "$ch" in recommended|keep|different|no-answer) ;;
+      *) fail "decisions.json: ${id:-item $i} choice is \"$ch\"" ;; esac
+  done
+}
+
+# Paths in a "files" cell or in file= lines: one per line, sorted.
+path_set() { tr ',' '\n' | sed 's/`//g; s/^[[:space:]]*//; s/[[:space:]]*$//' | grep . | sort -u; }
+
+check_fix_item() {
+  local f id st ap kind files found="" src held rounds s sides
+  stage4 asked
+  [ "$(pv 'bundles\.2')" = answered ] || fail "bundle 2 is not answered"
+  for f in $(fix_files); do
+    while IFS=$'\037' read -r id st ap kind files; do
+      [ "$id" = "$arg" ] || continue
+      found=1
+      # A held item is fixed again only after "fix now" in bundle 3 set it
+      # approved again, with that round in approved_in (steps/7-final.md).
+      [ "$st" = approved ] || fail "item $arg has status \"$st\", not approved"
+      [ -n "$ap" ] || fail "item $arg has no approved_in"
+      held="$(rows "$A/fix-log.md" item check | awk -F '\037' -v id="$arg" '$1 == id && $2 ~ /held/' | grep -c .)"
+      rounds="$(printf '%s' "$ap" | tr ',' '\n' | grep -c '^[[:space:]]*3\.')"
+      [ "$rounds" -ge "$held" ] || fail "item $arg was held $held time(s), but approved_in \"$ap\" has $rounds bundle 3 round(s): a held item is fixed again only after \"fix now\" in a new bundle 3 round"
+      src="$(pv "fixing\\.kinds\\.$kind")"
+      case "$src" in
+        borrowed:*) [ "$(pv 'fixing\.approved')" = true ] \
+          || fail "item $arg (kind $kind) would use borrowed guidance ($src), but the guidance list is not approved (fixing.approved: \"$(pv 'fixing\.approved')\")" ;;
+      esac
+      if [ -n "$mfile" ]; then
+        [ "$(printf '%s\n' "$files" | path_set)" = "$(sed -n 's/^file=//p' "$mfile" | path_set)" ] \
+          || fail "the marker's file= lines are not the files of row $arg ($files)"
+        sides="$(printf '%s\n' "$flat" | sed -n 's/^side_paths\.[0-9]*=//p')"
+        while IFS= read -r s; do
+          [ -n "$s" ] || continue
+          printf '%s\n' "$sides" | grep -qxF -- "$s" || fail "side=$s is not in side_paths of progress.md"
+          [ -z "$(git ls-files -- "$s" 2>/dev/null | head -n 1)" ] || fail "side=$s covers tracked files"
+        done < <(sed -n 's/^side=//p' "$mfile" | path_set)
+      fi
+    done < <(rows "$f" id status approved_in kind files)
+  done
+  [ -n "$found" ] || fail "item $arg is not a row in common.md or a page fix table"
+}
+
+check_fixed() {
+  local list f id st cm h
+  [ ! -e "$A/fixing.txt" ] || fail "$A/fixing.txt is still there"
+  missing_cols "$A/fix-log.md" "$FIX_RE" item attempt kind guidance command mode scope hooks files check measured commit
+  if [ "$what" = 5 ]; then list="$A/common.md"; else list="$(ls "$A"/pages/*.md 2>/dev/null)"; fi
+  for f in $list; do
+    while IFS=$'\037' read -r id st cm; do
+      [ -n "$id" ] || continue
+      case "$st" in
+        approved) fail "$f: $id is still approved, not fixed or held" ;;
+        fixed)
+          h="$(printf '%s' "$cm" | grep -oE '[0-9a-f]{7,40}' | head -n 1)"
+          { [ -n "$h" ] && git cat-file -e "$h^{commit}" 2>/dev/null; } || fail "$f: $id is fixed without a commit on this repository" ;;
+      esac
+      case "$st" in fixed|held)
+        rows "$A/fix-log.md" item | grep -qxF -- "$id" || fail "$id has no line in fix-log.md" ;;
+      esac
+    done < <(rows "$f" id status commit)
+  done
 }
 
 case "$what" in
-  0) ;;
+  progress|0) check_progress ;;
   1)
-    [ -f "$A/design-system.md" ] || fail "$A/design-system.md is missing"
+    check_progress
+    [ -s "$A/design-system.md" ] || fail "$A/design-system.md is missing or empty"
     grep -q '^#.*Observed' "$A/design-system.md" 2>/dev/null || fail "design-system.md has no \"Observed\" section"
     grep -q '^#.*Findings' "$A/design-system.md" 2>/dev/null || fail "design-system.md has no \"Findings\" section"
     [ -n "$(rows "$A/targets.md" cell status)" ] || fail "targets.md has no cells"
     check_findings ;;
   2|3)
-    if [ ! -f "$A/decisions.json" ]; then fail "$A/decisions.json is missing"
-    elif ! json_ok "$A/decisions.json"; then fail "decisions.json does not parse"
-    else
-      while IFS=$'\037' read -r id ch; do
-        case "$ch" in recommended|keep|different|no-answer) ;;
-          *) fail "decisions.json: $id choice is \"$ch\"" ;; esac
-      done < <(choices "$A/decisions.json")
-    fi
-    [ "$what" = 3 ] && { [ -f DESIGN.md ] || fail "DESIGN.md is missing"; } ;;
-  4) stage4 ;;
-  fix)
-    stage4
-    [ "$(pv 'bundles\.2')" = answered ] || fail "bundle 2 is not answered"
-    found=""
-    for f in $(fix_files); do
-      while IFS=$'\037' read -r id st ap; do
-        [ "$id" = "$arg" ] || continue
-        found=1
-        case "$st" in approved|held) ;; *) fail "item $arg has status \"$st\", not approved" ;; esac
-        [ -n "$ap" ] || fail "item $arg has no approved_in"
-      done < <(rows "$f" id status approved_in)
-    done
-    [ -n "$found" ] || fail "item $arg is not a row in common.md or a page fix table" ;;
-  5|6)
-    [ ! -e "$A/fixing.txt" ] || fail "$A/fixing.txt is still there"
-    if [ "$what" = 5 ]; then list="$A/common.md"; else list="$(ls "$A"/pages/*.md 2>/dev/null)"; fi
-    for f in $list; do
-      while IFS=$'\037' read -r id st cm; do
-        [ -n "$id" ] || continue
-        case "$st" in
-          approved) fail "$f: $id is still approved, not fixed or held" ;;
-          fixed)
-            h="$(printf '%s' "$cm" | grep -oE '[0-9a-f]{7,40}' | head -n 1)"
-            { [ -n "$h" ] && git cat-file -e "$h^{commit}" 2>/dev/null; } || fail "$f: $id is fixed without a commit on this repository" ;;
-        esac
-        case "$st" in fixed|held)
-          grep -q "^|[[:space:]]*$id[[:space:]]*|" "$A/fix-log.md" 2>/dev/null || fail "$id has no line in fix-log.md" ;;
-        esac
-      done < <(rows "$f" id status commit)
-    done ;;
+    check_progress
+    check_decisions
+    [ "$what" = 3 ] && { [ -s DESIGN.md ] || fail "DESIGN.md is missing or empty"; } ;;
+  4) check_progress; stage4 ;;
+  fix) check_progress; check_fix_item ;;
+  5|6) check_progress; check_fixed ;;
   7)
-    [ -f "$A/final-check.md" ] || fail "$A/final-check.md is missing"
+    check_progress
+    [ -s "$A/final-check.md" ] || fail "$A/final-check.md is missing or empty"
     check_findings ;;
 esac
 
