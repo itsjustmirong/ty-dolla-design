@@ -1,5 +1,5 @@
 {
-  "description": "ty-dolla-design test build (b-test): keeps edits inside the approved item while stages 5 and 6 fix it. Does nothing unless audit/fixing.txt exists in the site repository.",
+  "description": "ty-dolla-design test build (b-test): keeps edits inside the approved item while stages 5 and 6 fix it, and lets the fixing marker audit/fixing.txt be written only after the stage gate passes. Does nothing else unless that marker exists in the site repository.",
   "hooks": {
     "PreToolUse": [
       {
