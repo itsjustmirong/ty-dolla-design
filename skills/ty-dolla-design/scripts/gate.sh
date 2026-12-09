@@ -177,12 +177,16 @@ check_findings() {
 # Also sets cells_pages: the page part of every cell, one per line.
 check_targets() {
   local n=0 cell st href width actions state obs reason total
+  local seen_cells=""
   cells_pages=""
   [ -f "$A/targets.md" ] || { fail "$A/targets.md is missing"; return; }
   missing_cols "$A/targets.md" '.' cell how check roles source status href width actions state observation reason
   while IFS=$'\037' read -r cell st href width actions state obs reason; do
     [ -n "$cell" ] || continue
     n=$((n + 1))
+    printf '%s\n' "$seen_cells" | grep -qxF -- "$cell" && fail "targets.md: cell \"$cell\" is listed twice"
+    seen_cells="$seen_cells
+$cell"
     cells_pages="$cells_pages
 $(printf '%s' "$cell" | sed 's/[[:space:]]*\\\{0,1\}|.*//')"
     case "$st" in
@@ -212,7 +216,7 @@ check_fix_rows() {
     missing_cols "$f" "$FIX_RE" id decision finding files selectors change kind visibility pages affects asked_in approved_in status commit
     while IFS=$'\037' read -r id kind vis st asked; do
       [ -n "$id" ] || continue
-      [ "$1" = asked ] && [ -z "$asked" ] && continue
+      [ "$1" = asked ] && [ -z "$asked" ] && [ "$id" != "${2:-}" ] && continue
       case " $KINDS " in *" $kind "*) ;; *) fail "$f: row $id has kind \"$kind\"" ;; esac
       case "$vis" in visible*|not-visible*|measure-failed*) ;;
         *) fail "$f: row $id has no visibility result" ;; esac
@@ -225,7 +229,7 @@ stage4() {
   local i id check
   check_targets
   check_findings
-  check_fix_rows "$1"
+  check_fix_rows "$1" "${2:-}"
   [ -n "$flat" ] || return
   for i in $(printf '%s\n' "$flat" | sed -n 's/^pages\.\([0-9]*\)\.id=.*/\1/p'); do
     id="$(pv "pages\\.$i\\.id")"
@@ -276,19 +280,20 @@ check_decisions() {
 path_set() { tr ',' '\n' | sed 's/`//g; s/^[[:space:]]*//; s/[[:space:]]*$//' | grep . | sort -u; }
 
 check_fix_item() {
-  local f id st ap kind files found="" src held rounds s sides
-  stage4 asked
+  local f id st ap kind files asked found="" src held rounds s sides
+  stage4 asked "$arg"
   [ "$(pv 'bundles\.2')" = answered ] || fail "bundle 2 is not answered"
   for f in $(fix_files); do
-    while IFS=$'\037' read -r id st ap kind files; do
+    while IFS=$'\037' read -r id st ap kind files asked; do
       [ "$id" = "$arg" ] || continue
       found=1
       # A held item is fixed again only after "fix now" in bundle 3 set it
       # approved again, with that round in approved_in (steps/7-final.md).
       [ "$st" = approved ] || fail "item $arg has status \"$st\", not approved"
       [ -n "$ap" ] || fail "item $arg has no approved_in"
+      [ -n "$asked" ] || fail "item $arg has no asked_in: it was never sent to the person, so it cannot be approved"
       held="$(rows "$A/fix-log.md" item check | awk -F '\037' -v id="$arg" '$1 == id && $2 ~ /held/' | grep -c .)"
-      rounds="$(printf '%s' "$ap" | tr ',' '\n' | grep -c '^[[:space:]]*3\.')"
+      rounds="$(printf '%s' "$ap" | tr ',' '\n' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' | grep '^3\.' | sort -u | grep -c .)"
       [ "$rounds" -ge "$held" ] || fail "item $arg was held $held time(s), but approved_in \"$ap\" has $rounds bundle 3 round(s): a held item is fixed again only after \"fix now\" in a new bundle 3 round"
       src="$(pv "fixing\\.kinds\\.$kind")"
       case "$src" in
@@ -305,7 +310,7 @@ check_fix_item() {
           [ -z "$(git ls-files -- "$s" 2>/dev/null | head -n 1)" ] || fail "side=$s covers tracked files"
         done < <(sed -n 's/^side=//p' "$mfile" | path_set)
       fi
-    done < <(rows "$f" id status approved_in kind files)
+    done < <(rows "$f" id status approved_in kind files asked_in)
   done
   [ -n "$found" ] || fail "item $arg is not a row in common.md or a page fix table"
 }

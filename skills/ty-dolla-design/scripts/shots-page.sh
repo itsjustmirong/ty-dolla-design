@@ -25,6 +25,8 @@ miss="$(awk -F '\t' -v rows=" $rows " 'rows == "  " || index(rows, " " $2 " ") {
 for r in $rows; do
   awk -F '\t' -v r="$r" '$2 == r { f = 1 } END { exit !f }' "$tsv" || { echo "no picture recorded for row $r" >&2; exit 1; }
 done
+half="$(awk -F '\t' -v rows=" $rows " 'rows != "  " && !index(rows, " " $2 " ") { next } { k = $2 " (" $3 ")"; if (!(k in s)) o[++n] = k; s[k] = s[k] " " $4 } END { for (i = 1; i <= n; i++) if (index(s[o[i]], " before") == 0 || index(s[o[i]], " after") == 0) printf " %s", o[i] }' "$tsv")"
+[ -z "$half" ] || { echo "before or after picture missing for:$half (these rows count as not shown)" >&2; exit 1; }
 out="$dir/index.html"
 tmp="$dir/.index.html.tmp"
 awk -F '\t' -v rows=" $rows " -v title="$title" '
