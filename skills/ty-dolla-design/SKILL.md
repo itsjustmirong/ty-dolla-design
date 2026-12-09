@@ -57,5 +57,5 @@ Reply in the language the user writes in. Inside `audit/`, write prose in that l
 - `reference/findings-format.md`: how to write down what a design skill reported.
 - `reference/pictures.md`: before and after pictures of a visible change, and how to show them.
 - `cards/`: one card per design skill call. `cards/no-skill.md` is used when no design skill judges or guides. A fix card (`<skill>-fix.md`, for now only `cards/impeccable-fix.md`) says how stages 5 and 6 fix an item with that skill's guidance, in each `fix_mode`. `cards/_template.md` is the form for new cards.
-- `scripts/`: `gate.sh` (stage gates), `shot-crop.sh` and `shots-page.sh` (pictures).
+- `scripts/`: `gate.sh` (stage gates, with `yaml-read.awk` and `json-read.awk`), `shot-region.sh` and `shots-page.sh` (pictures). They need only bash, git and awk, sed, grep.
 - `../../hooks/` (plugin root): hooks that keep edits inside the item being fixed, and let the marker `audit/fixing.txt` be written only after the gate passes. They do nothing else unless that marker exists (`reference/rules.md`, "Fixing").
