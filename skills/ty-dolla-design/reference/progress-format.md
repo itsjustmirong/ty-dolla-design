@@ -2,7 +2,14 @@
 
 The progress record is the skill's memory. Read it first, write it last. The file starts with one fenced `yaml` code block; tools read only that block. Notes for people go below it.
 
-The block must parse as YAML. After each write, read the block back and parse it (for example `ruby -ryaml -e 'YAML.load(STDIN.read)'` on the block, or python3 with PyYAML if installed); if no parser is available, check it by eye. Put a value in single quotes when it holds `: `, ` #`, or starts with a character YAML treats specially; never put a double quote inside a double-quoted value. Fix a block that does not parse before anything else.
+The block is YAML, kept to a small subset so that any machine can read it without a YAML library (`scripts/yaml-read.awk`):
+
+- Two spaces per indent level, no tabs. One `key: value` per line; no value spans two lines.
+- A key with no value opens what is indented under it: more keys, or list items `- value` or `- key: value` (the item's other keys two spaces further in than the dash).
+- Short lists may be written `[a, b]`, of plain or quoted words only. No `{...}`, no `|` or `>` text blocks, no anchors, tags or `---`.
+- Put a value in single quotes when it holds `: ` or ` #`, or starts with a character YAML treats specially; inside single quotes write `'` as `''`. Never put a double quote inside a double-quoted value. Comments start with ` #`.
+
+After each write, run `bash <this skill's folder>/scripts/gate.sh progress` from the site repository root. It reads the block with that subset reader, and also as YAML with ruby or python3 when either has a YAML library. Fix a block that fails before anything else.
 
 ```yaml
 format: 1
@@ -11,7 +18,7 @@ run_id: 20261209T0900Z           # set once in stage 0 (UTC time); used in the f
 fix_mode: reference              # command | reference; a test setting, see below
 fixing:                          # where stages 5 and 6 get guidance (reference/rules.md, "Which guidance")
   card: cards/impeccable-fix.md  # the judge's fix card; cards/no-skill.md if the judge has none
-  kinds:                         # one source per kind: judge | borrowed:<skill> | none
+  kinds:                         # one source per kind: judge | borrowed:<skill> | none | none-no-card:<skill>,<skill>
     type: judge
     color: judge
     layout: judge
@@ -21,7 +28,9 @@ fixing:                          # where stages 5 and 6 get guidance (reference/
     copy: judge
     accessibility: judge
     motion: judge
-  approved: false                # true after bundle 1; no-answer as for judge.approved
+  approved: false                # true after bundle 1; no-answer if still unanswered after the resend (no borrowed kind is fixed then)
+side_paths:                      # the "Side effects" paths in the repository of the cards in use; set in stage 0; the marker's side= lines
+  - .impeccable/
 ask_visible: together            # together | ask-first; how visible fixes are asked (reference/rules.md)
 stage: 2                         # the stage being worked on or waited on, 0..7; always a number
 next: "Wait for the bundle 1 answer" # one action
@@ -40,11 +49,11 @@ stages:                          # one entry per stage
   "6": pending
   "7": pending
 judge:
-  skill: none                    # skill name, none (general model), or person (decides from the tables)
-  card: cards/no-skill.md
-  version: ""                    # version or commit of the skill; fixed until the end
+  skill: impeccable              # skill name, none (general model), or person (decides from the tables)
+  card: cards/impeccable-audit.md  # cards/no-skill.md for none
+  version: 4.8.0                    # version or commit of the skill; fixed until the end
   approved: false                # true after bundle 1; no-answer if still unanswered after the resend
-helpers: []                      # each: {skill, card, version, stages: [1, 4]}; helper cards add findings next to the judge
+helpers: []                      # each item: skill, card, version, stages ([1, 4]), one key per line; helper cards add findings next to the judge
 environment:
   model: ""
   os: ""
@@ -63,7 +72,7 @@ environment:
   artifact_tool: no              # a tool that publishes a private artifact page
   subagent_tool: no
   question_tool: no
-  hooks: []                      # other edit hooks, never this plugin's own: {name, runs_on, choice: off-during-fixing | on-remarks-as-findings | no-answer | pending}
+  hooks: []                      # other edit hooks, never this plugin's own; each item: name, runs_on, choice (off-during-fixing | on-remarks-as-findings | no-answer | pending)
   outside_writers: []            # connected tools that can write outside (tickets, wikis, chat)
 pages:
   - id: home
@@ -76,7 +85,7 @@ targets:                         # counts of the cells in audit/targets.md
   unseen: 0
   confirmed: pending             # yes | no (used as made, not confirmed by the person) | pending
 bundles:
-  "1": sent                      # pending | sent | ask-back-sent | resent | answered
+  "1": sent                      # pending | sent | ask-back-sent | resent | answered (reference/rules.md, "Answers and no answer")
   "2": pending
   "3": pending
 evidence:
@@ -90,7 +99,7 @@ evidence:
 
 `fix_mode` decides only how stages 5 and 6 make a change (the fix card in `fixing.card`); everything else is the same. `command` takes effect only where that card has a command for the row's kind; elsewhere the change is made in reference mode (`reference/rules.md`, "Which guidance"). It is a test setting: take it from the person's first message or the skill argument (`fix_mode: command` or `fix_mode: reference`), else `reference`. A test runner may also set it in this file before stage 5. Never ask about it and never change it yourself.
 
-A test runner that splits one run into two before stage 5 copies the site repository at the same commit and the whole `audit/` folder with it (git ignores `audit/`, so a checkout or worktree alone does not carry the approved rows), checks that both copies hold the same fix rows, and starts each copy's sessions at that copy's root.
+A test runner that splits one run into two before stage 5 copies the site repository at the same commit, the whole `audit/` folder, and every `side_paths` folder that exists (for example `.impeccable/`, whose critique records `polish` reads) with it: git ignores or does not track them, so a checkout or worktree alone does not carry them. It checks that both copies hold the same `audit/` fix rows and the same files under `side_paths` (for example with `diff -r`), and starts each copy's sessions at that copy's root.
 
 Set `stage:` when a stage starts, also when one session goes on into the next stage or goes back to an earlier one. Whenever a bundle or an ask-back is sent, that stage's entry in `stages` is `waiting-for-person` until the answer is recorded; then it goes back to `in-progress`.
 
@@ -112,8 +121,8 @@ For each stage marked `done`:
 
 Whatever the stage and its status, first look for the marker `audit/fixing.txt`. If it exists, an item was cut off:
 - Check that its `run` is this run's `run_id`, its `base` is an ancestor of `HEAD`, and every commit after it starts with the marker's item ID (or `Revert "<ID>:`). If not, stop and tell the person.
-- Restore only what is confirmed to come from the cut-off attempt: uncommitted changes to the item's files; changes to other tracked files and new files only if `audit/hook-log.txt` shows them under this run and item (a write, a note or a problem line naming the path). Restore tracked files to `HEAD` with git, and remove those new files with `rm -- <path>`. Anything else that changed: leave it, stop and tell the person what it is.
-- Remove the marker with `rm`. Add a line to `audit/fix-log.md`: the item, `interrupted`, and what was restored. An interrupted attempt counts as one of the item's two attempts. A commit of the item, if any, is handled by the next check.
+- Restore only what is confirmed to come from the cut-off attempt: uncommitted changes to the item's files; changes to other tracked files and new files only if a `write <path>` line in `audit/hook-log.txt` names them under this run, item and attempt (a note or problem line only shows the path was seen). Restore tracked files to `HEAD` with git, and remove those new files with `rm -- <path>`. Anything else that changed: leave it, stop and tell the person what it is.
+- Remove the marker with `rm`. Add a line to `audit/fix-log.md`: the item, the marker's attempt, `interrupted`, and what was restored. An interrupted attempt counts as one of the item's two attempts. A commit of the item, if any, is handled by the next check.
 
 For stages 5 and 6, whatever their status, before anything else: for every item in `common.md` and the page fix tables, find the latest fix commit (not a revert) whose message starts with its ID.
 - If its hash is in the item's `commit` column, the item is already recorded: do not compare it again. The row's `commit` column decides, not `progress.md`; if `progress.md` disagrees with the row, correct `progress.md` from the row.

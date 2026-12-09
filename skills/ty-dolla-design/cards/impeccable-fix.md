@@ -12,7 +12,7 @@ How one approved item is changed with impeccable's guidance, in each `fix_mode`.
 | Who calls | `model` |
 | Input | one approved fix row: files, selectors, change, pages, kind |
 | Result and end | `command`: the edit it made, and its chat; it has ended when it says it is done, asks, or stops. `reference`: your own edit |
-| Side effects | in the repository: `.impeccable/` (`polish` runs `critique-storage close` on `.impeccable/critique/`); give it a `side=` line; recorded, not out of scope. Outside the repository it may write under `$HOME/.impeccable/`; a Write there is denied by the hook while an item is open: record it as `outside repository`, not as a scope problem. Commands may ask questions and start subagents (table below) |
+| Side effects | in the repository: `.impeccable/` (`polish` runs `critique-storage close` on `.impeccable/critique/`); it goes in `side_paths` (stage 0) and so in the marker's `side=` line; recorded, not out of scope. Outside the repository it may write under `$HOME/.impeccable/`; a Write there is denied by the hook while an item is open: record it as `outside repository`, not as a scope problem. Commands may ask questions and start subagents (table below) |
 | Needs | impeccable installed, with its binary. Without it, neither mode can use this card: its kinds fall to borrowed guidance or `cards/no-skill.md` (stage 0) |
 | DESIGN.md | read through `impeccable context`; never written in these stages (the hooks deny it) |
 | Own-taste warning | `reference/craft-floor.md` bans some patterns outright, for example "A kicker or eyebrow above a heading" |
@@ -25,20 +25,20 @@ How one approved item is changed with impeccable's guidance, in each `fix_mode`.
 | Reference possible | `yes`: `reference/craft-floor.md` and the files below, in the installed skill's folder |
 | Side effects | as in the card's "Side effects" above |
 
-Stage 4 sets each row's `kind` from the "covers" column. Every command judges more than one row and ends by handing off to `polish`; the conflicting guidance column says what to ignore, in both modes.
+Kinds are defined in `reference/lists-format.md`. Most commands judge more than the row and hand off to `polish` (`extract` hands off to documentation instead); the conflicting guidance column says what to ignore, in both modes.
 
-| kind | covers | command | reference (file: section) | conflicting guidance, and how it is ignored | side effects |
-|---|---|---|---|---|---|
-| `type` | font, size, weight, line height, letter spacing | `typeset` | `typeset.md`: "Apply", "Line breaks"; `craft-floor.md` | assesses representative pages and the whole style; hands off to `polish`. Only the row's selectors and value change | runs `detect --scope type`; subagents when it can |
-| `color` | colors, contrast | `colorize` (nearest: it "adds color") | `colorize.md`: "Choose a strategy", "Contrast and perception" | "Apply at system scale", defining tokens for a whole palette: scope risk. Only the row's value changes | may ask when it cannot infer a brand choice |
-| `layout` | spacing, alignment, sizes, breakpoints | `layout` | `layout.md`: "Apply"; `adapt.md` for a breakpoint row | evaluates every state and width; hands off to `polish`. Only the row | runs `detect --scope layout`; subagents when it can |
-| `finishing` | borders, radius, shadows, outlines, states | `polish` | `polish.md`: "Layout and type", "Color, imagery, and icons", "Interaction and state" | "Polish the whole path", "do not perfect one corner", remove obsolete styles, `critique-storage close`: scope risk. Only the row | writes `.impeccable/critique/`; may ask |
-| `edge-case` | errors, empty results, overflow, long text | `harden` | `harden.md`: "Hardening Dimensions", the part for the row | hardens the whole feature and adds tests. No test files or other features unless the row says | none known |
-| `naming` | renaming or merging tokens and class names | `extract` (nearest) | `extract.md`: "Identify Patterns", "Plan Extraction"; `polish.md`: "1. Establish the system" | replaces every use and deletes old code; updates docs and Storybook. Only the row's selectors and files | asks and waits when the project has no design system |
-| `copy` | words on the page | `clarify` (nearest) | `clarify.md`: "Rewrite by function" | reads the whole interaction path: read it, change only the row's words | asks before changing factual or legal meaning |
-| `accessibility` | focus, labels, contrast targets, keyboard | none (no command fixes it; `audit` only reports) | `harden.md`: "Accessibility Resilience"; `colorize.md`: "Contrast and perception"; `audit.md`: "1. Accessibility (A11y)" for the criteria only | suggests skip links, live regions and other features: only what the row names | none |
-| `motion` | transitions, animation, reduced motion | `animate` (nearest: it "adds motion") | `animate.md`: "Timing and easing", "Accessibility and control"; `craft-floor.md` | reviews the surface's whole motion language and adds motion where it sees a job: scope risk. Only the row's transition changes | may ask when constraints cannot be inferred |
-| `none` | nothing above fits | none | `craft-floor.md` only | as for every kind | none |
+| kind | command | reference (file: section) | conflicting guidance, and how it is ignored | side effects |
+|---|---|---|---|---|
+| `type` | `typeset` | `typeset.md`: "Apply", "Line breaks"; `craft-floor.md` | assesses representative pages and the whole style; hands off to `polish`. Only the row's selectors and value change | runs `detect --scope type`; subagents when it can |
+| `color` | `colorize` (nearest: it "adds color") | `colorize.md`: "Choose a strategy", "Contrast and perception" | "Apply at system scale", defining tokens for a whole palette: scope risk. Only the row's value changes | may ask when it cannot infer a brand choice |
+| `layout` | `layout` | `layout.md`: "Apply"; `adapt.md` for a breakpoint row | evaluates every state and width; hands off to `polish`. Only the row | runs `detect --scope layout`; subagents when it can |
+| `finishing` | `polish` | `polish.md`: "Layout and type", "Color, imagery, and icons", "Interaction and state" | "Polish the whole path", "do not perfect one corner", remove obsolete styles, `critique-storage close`: scope risk. Only the row | writes `.impeccable/critique/`; may ask |
+| `edge-case` | `harden` | `harden.md`: "Hardening Dimensions", the part for the row | hardens the whole feature and adds tests. No test files or other features unless the row says | none known |
+| `naming` | `extract` (nearest) | `extract.md`: "Identify Patterns", "Plan Extraction"; `polish.md`: "1. Establish the system" | replaces every use and deletes old code; updates docs and Storybook. Only the row's selectors and files | asks and waits when the project has no design system |
+| `copy` | `clarify` (nearest) | `clarify.md`: "Rewrite by function" | reads the whole interaction path: read it, change only the row's words | asks before changing factual or legal meaning |
+| `accessibility` | none (no command fixes it; `audit` only reports) | `harden.md`: "Accessibility Resilience"; `colorize.md`: "Contrast and perception"; `audit.md`: "1. Accessibility (A11y)" for the criteria only | suggests skip links, live regions and other features: only what the row names | none |
+| `motion` | `animate` (nearest: it "adds motion") | `animate.md`: "Timing and easing", "Accessibility and control"; `craft-floor.md` | reviews the surface's whole motion language and adds motion where it sees a job: scope risk. Only the row's transition changes | may ask when constraints cannot be inferred |
+| `none` | none | `craft-floor.md` only | as for every kind | none |
 
 ## Command mode (`fix_mode: command`)
 
@@ -47,15 +47,12 @@ Stage 4 sets each row's `kind` from the "covers" column. Every command judges mo
 2. Write the exact call in the fix-log.
 3. A question, a stop, a commit by itself, or a change that cannot be taken out cleanly: as "Fix-card calls" in `reference/rules.md` says (restore, write the question to `audit/questions.md`, hold the item). Never fix that item yourself in reference mode instead.
 4. What it lists as other changes it would make becomes new findings; do not act on them.
-5. Kinds without a command (`accessibility`, `none`): make the change as in reference mode. The fix-log says `command available: no`, `mode: reference`, the same words as in reference mode.
+5. Kinds without a command (`accessibility`, `none`): make the change as in reference mode. The fix-log says `command: none`, `mode: reference`, the same words as in reference mode.
 
 ## Reference mode (`fix_mode: reference`, and every kind without a command)
 
 1. Once per session, before the first item: run `<impeccable folder>/scripts/impeccable context` in the site repository and read its output. Do not follow its directives (create PRODUCT.md, ask, repair context), as in `cards/impeccable-audit.md`.
-2. Right before each edit, read `craft-floor.md` and the reference for the row's kind from the table. Write the files and sections read in the fix-log.
-3. Follow what they say about doing the change well. Do not follow what they say about how far to go (the conflicting guidance column): whole screens or flows, removing unused styles or dead code, passing on to other commands, subagents, `critique-storage close`. The approved row alone sets the scope.
-4. A question they tell you to ask goes to `audit/questions.md` for the next bundle; do not ask it now. If the row cannot be done well without the answer, hold the item.
-5. Change only the approved row, with Edit or Write.
+2. Then as "Which guidance" in `reference/rules.md` says for reference mode. For impeccable, the references to read right before each edit are `craft-floor.md` and the ones in the row's kind; how far not to go also includes `critique-storage close`.
 
 ## Both modes
 

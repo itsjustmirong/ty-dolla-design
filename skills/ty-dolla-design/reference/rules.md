@@ -22,13 +22,14 @@
 - Work on one branch, `ty-dolla-design`, made from the default branch (`main` or `master`). Never commit to the default branch.
 - `audit/` is never committed. Stage 0 creates `audit/.gitignore` containing the single line `*`, so git ignores `audit/` and that file. Do not edit files under `.git/` or the repository's own `.gitignore` for this. Never run `git add -f`, `git clean -x` or `-X`, or `git stash -a` / `--all`: they would commit or remove the records. Before any commit or merge, `git ls-files -- audit/` must be empty.
 - Push and merge to the default branch only after an explicit "yes" to that exact action in bundle 3.
-- The "Side effects" paths of the cards in `progress.md` (for example `.impeccable/critique/`) are left as they are: never commit them (stage only the files of the item; never `git add -A` or `git add .`), and in bundle 3 tell the person they are still there. A change under such a path is recorded, never counted as out of scope, in both fix modes.
+- The "Side effects" paths in the repository of the cards in `progress.md` (listed in its `side_paths`, for example `.impeccable/`) are left as they are: never commit them (stage only the files of the item; never `git add -A` or `git add .`), and in bundle 3 tell the person they are still there. A change under such a path is recorded, never counted as out of scope, in both fix modes.
 - Read-only stages (0, 1, 2, 4, 7): before the stage, the working tree must be clean apart from `audit/` and those paths. Save `HEAD` and the git state, with the command from "Cards". After the stage, compare both again; any new or changed path outside `audit/` and the card's "Side effects" paths, a line for a path under `audit/` that is not `!!` (ignored), or a moved `HEAD`, means stop and tell the person what changed. Limit: changes inside files that were already ignored before the stage are not seen.
 
 ## Stage gates
 
 - Before a stage is set `done`, run `bash <this skill's folder>/scripts/gate.sh <stage>` from the site repository root and write its last line in that stage's evidence as `gate:`. On a fail, do the missing work or fix the record, then run it again. Never write `pass` without running it.
-- The plugin hook runs `gate.sh fix <item>` itself before it lets the marker `audit/fixing.txt` be written, so fixing cannot start while stage 4's records are incomplete.
+- The plugin hook runs `gate.sh fix <item> <marker>` itself before it lets the marker `audit/fixing.txt` be written, so fixing cannot start while stage 4's records are incomplete or the item is not approved.
+- The gate and the hooks need only bash, git and awk, sed, grep. They use jq, python3 or a YAML library when one is there, and say so in a `note:` line when one is missing; a record they cannot read is a fail with the reason, never a pass.
 - Limit: the gate reads only the records. It cannot tell whether a record is true, and nothing forces it to run except the marker hook. A stage without a `gate:` line shows that it was not run.
 
 ## Screens (browser first)
@@ -67,7 +68,7 @@ Questions for the person are collected into bundles. Do not ask one at a time. A
 | 3 | After all fixes | Final check, held items, then merge |
 
 - Group each bundle by topic: color, type, spacing, shape, copy.
-- Each bundle offers "all as recommended". It approves every item the bundle lists with a recommendation: prefilled decisions, the guidance list, and every fix row, visible and not-visible. It never covers: must-ask items, questions, standard change proposals, push, or merge.
+- Each bundle offers "all as recommended". What it covers is in "Answers and no answer" below, and only there.
 - Something already approved is not asked again, unless its scope or the standard changed since. Then show only what changed.
 - While waiting for bundle 2, read-only checking may continue. Source changes may not start.
 - Visible fixes: by default (`ask_visible: together`), each with a before and after picture of the changed part at actual size, all in one message, made and shown as `reference/pictures.md` says. With `ask_visible: ask-first`, list them without pictures and ask which to see first; then send those pictures.
@@ -76,13 +77,16 @@ Questions for the person are collected into bundles. Do not ask one at a time. A
 
 ### Answers and no answer
 
-- An item the person names gets that answer. "As recommended" (or "all as recommended") is an answer for every item the bundle lists with a recommendation (above). Any other general instruction for the rest (for example "leave the rest as it is") is an answer for those items.
-- An item in a reply that the reply does not cover is `no-answer` for now: not approved, never fixed, and it makes no rule in DESIGN.md.
+- An item the person names gets that answer. Any general instruction for the rest (for example "leave the rest as it is") is an answer for those items.
+- "As recommended" (or "all as recommended") answers every item the bundle lists with a recommendation: prefilled decisions, the guidance list, and every fix row, visible and not-visible, including visible rows the person chose not to look at with `ask_visible: ask-first`. It does not cover a visible row whose picture could not be shown (`measure-failed`, or `picture: not saved` or a page that failed, `reference/pictures.md`): such a row is answered only by naming it, and stays `no-answer` until then. It never covers must-ask items, questions, standard change proposals, push, or merge.
+- `declined`: the person said no to the item, or left it out of a list they approved (`C03 out`). `no-answer`: a reply that did not mention it and no general instruction covered it. A `no-answer` item is not approved, never fixed, and makes no rule in DESIGN.md; it is not `declined` and not `held` (`reference/findings-format.md`, "End states").
+- A reply with any answer in it sets that bundle `answered`; sending its open items again sets it `resent`; the reply to the resend sets it `answered` again.
 - A message with no answer at all (the person may not have seen the bundle) closes nothing. Set nothing to `no-answer` for it.
 - Either way, open items are sent once more, and only once: first do all the work that does not depend on them (bundle 1: stage 3 for the answered decisions; bundle 2: stages 5 and 6 for the approved items; the stage 0 question and bundle 3: nothing), then send the open items again as the next round of that bundle, word for word as before with a one-line note on top, save it, set the bundle `resent` and the stage where that work ended `waiting-for-person`, and stop. The person may have missed them.
 - When the reply to a resend comes, record it as that bundle's answer (its stage file, "When the answer comes"), then redo only what the new answers change: stage 3 for new decisions, stage 5 or 6 for newly approved fix rows.
 - After the resend: a message with no answer shows the resent text again (`SKILL.md`, step 5) and waits. Never close an item because of silence. A reply that again leaves items out keeps them `no-answer`; work goes on without them, and bundle 3 lists them as still open.
 - `held (asked, no answer)` is used only when the person says to end with them as they are (an explicit "end as is", or a yes to merge with those items listed). Until then the final report shows them as open, not as an end state.
+- Borrowed guidance (`borrowed:<skill>` in `fixing.kinds`) is used only with a yes to the guidance list (`fixing.approved: true`). If the reply to the resend still leaves the list out, keep it `no-answer`: no item of a borrowed kind is fixed, by that skill or another way, until the person answers. Do every other item, then show the open guidance question again (its latest saved text) and wait. The judge chosen in stage 0 may keep being used.
 - The target list is the one exception: if it is not confirmed, use it as made, write `targets.confirmed: no` in `progress.md`, and say "target list not confirmed by the person" in bundles 2 and 3 and in the final report.
 
 ## Questions from a design skill
@@ -96,19 +100,19 @@ Questions for the person are collected into bundles. Do not ask one at a time. A
 
 ## Fixing (stages 5 and 6)
 
-- Change product files only with Edit or Write, in both fix modes. A shell command may change files only in these ways: git, to commit, restore or revert an item; and `rm -- <exact path>`, only for the marker `audit/fixing.txt`, this session's self-test file, and new files whose origin is confirmed (below). Never `rm -r`, wildcards, or any other path.
+- Change product files (anything outside `audit/`) only with Edit or Write, in both fix modes. A shell command may change product files only in these ways: git, to commit, restore or revert an item; and `rm -- <exact path>`, only for the marker `audit/fixing.txt`, this session's self-test file, and new files whose origin is confirmed (below). Never `rm -r`, wildcards, or any other path.
 - Make each change fresh against the current branch. Do not stack patches made earlier.
 - One approved item at a time, in this order:
   1. Start: the working tree is clean apart from `audit/` and the cards' "Side effects" paths. The item's start point is `HEAD`. Write the marker `audit/fixing.txt` (below) with Write. If the hook refuses it, the refusal says why (for example the stage 4 gate fails): fix that first; never write the marker another way.
   2. Change: as the fix card says, for the `fix_mode` in `progress.md` and the row's `kind` ("Which guidance", below).
   3. Compare before committing: the diff from the start point, new files included (`git diff <start>` and the git command from "Cards"), with the item's fields in the fix list: files, selectors, properties, values, pages. `HEAD` must still be the start point.
-     - If it holds more than the row, and that part can be taken out cleanly so that what is left is exactly the row: undo only that part (Edit for changed files, `rm` for new files of this attempt), and compare again.
+     - If it holds more than the row, and that part can be taken out cleanly so that what is left is exactly the row: undo only that part (Edit inside the item's files; `git restore --source=<start> -- <path>` for another tracked file, since all of its change is outside the row; `rm` for new files of this attempt), and compare again.
      - Otherwise restore the item's files to the start point (`git restore --source=<start> -- <files>`), remove this attempt's new files, and set the item `held` with the reason. Its `commit` column says `none (restored before commit)`.
   4. Commit only the item's files, with the item ID first in the message (`C03: ...`). One approved item, one commit.
   5. Measure in the browser ("Screens"): every cell where the changed rules apply shows the approved value, and the visibility it was approved with still holds (a `not-visible` item that turns out visible fails). Each earlier `fixed` item's approved values still show, on its cells and on every other page that uses the same value, and the states of those cells still work (a menu still opens and closes, focus still shows). Reading the diff does not stand in for this.
   6. If step 5 fails, undo it with `git revert --no-edit <hash>` (history stays) and record both hashes. An item gets two attempts from its start point. After a second failure, or at once when the cause is a change outside the row, set it `held` with the reason.
   7. Write one line in `audit/fix-log.md` for each attempt, as it ends (`reference/lists-format.md`): the first attempt's line is written before the second attempt starts. Then remove the marker with `rm -- audit/fixing.txt`. The marker is removed only here, after the check has ended in `fixed` or `held` and the tree is clean again.
-- "New files whose origin is confirmed": a file that did not exist at the item's start point (the tree was clean then, so any untracked path outside `audit/` and the "Side effects" paths is new) and that this item's attempt made: a Write or a hook note for it in `audit/hook-log.txt` under this run and item, or a file the fix card's call reported making. Anything else: do not remove it; stop and ask the person.
+- "New files whose origin is confirmed": a file that did not exist at the item's start point (the tree was clean then, so any untracked path outside `audit/` and the "Side effects" paths is new) and that a `write <path>` line in `audit/hook-log.txt` names under this run, item and attempt (the hook writes it for the file an Edit or Write event wrote). A path that only appears in a note or problem line was seen, not made by this attempt. Anything else: do not remove it; stop and ask the person.
 - A changed CSS file acts on every page that loads it, not only the item's `pages`. On each such page, check what the changed lines did before this change; a changed element on a page outside `pages` fails the comparison.
 - Before holding for an effect outside `affects`, identify a page, an element on it, and the CSS rule that shows how this diff changes that element, each with its line.
 - A CSS effect taken from `audit/`, a commit message or an earlier session is a claim to check. Before you repeat it in a bundle, a choice or a fix-list row, confirm in the current code that applying this item's fix would change that element: the element with its page and line, and the rule whose selector matches it, with its line. Never put an unconfirmed effect in a choice or a row. To the person, also when telling the history of an earlier hold or revert, say once that it was recorded earlier and could not be confirmed; do not state it as what happened.
@@ -124,7 +128,14 @@ The fix card is the judge's fix card, named in `progress.md` as `fixing.card` (f
 2. Otherwise one other design skill installed on this machine whose fix card in `cards/` has guidance for that kind: borrowed. One skill per item; never mix two skills' guidance in one item.
 3. Otherwise none: you fix it as the general model, as `cards/no-skill.md` says, and the fix-log says `no guidance`.
 
-`fix_mode: command` uses a command only where the judge's own fix card has a command for the row's kind. Everywhere else, also for borrowed guidance, the change is made in reference mode, and the fix-log says so in the same words in both fix modes.
+A card has guidance for a kind only if its table names a reference for it: a command alone is not enough, since reference mode and borrowing need something to read. `fix_mode: command` uses a command only where the judge's own fix card has a command for the row's kind. Everywhere else, also for borrowed guidance, the change is made in reference mode, and the fix-log says so in the same words in both fix modes.
+
+Reference mode, with any card:
+
+1. Right before each edit, read the references the card names for the row's kind. Write the files and sections read in the fix-log.
+2. Follow what they say about doing the change well. Do not follow what they say about how far to go (the card's conflicting guidance column): whole screens or flows, removing unused styles or dead code, passing on to other commands, subagents. The approved row alone sets the scope.
+3. A question they tell you to ask goes to `audit/questions.md` for the next bundle; do not ask it now. If the row cannot be done well without the answer, hold the item.
+4. Change only the approved row, with Edit or Write.
 
 ### Fix-card calls
 
@@ -144,15 +155,16 @@ ty-dolla-design fixing 1
 run=<run_id from progress.md>
 item=<item ID>
 base=<start point hash>
+attempt=<1 or 2>
 file=<one line for each path in the item's files column>
-side=<one line for each "Side effects" path of the cards in use>
+side=<one line for each path in side_paths of progress.md>
 ```
 
-- Write it with the Write tool, whole, when no marker exists. The hook refuses it unless `run` is the `run_id` in `progress.md`, `base` is `HEAD`, the tree is clean apart from `audit/` and the `side=` paths (a side-effect path left from an earlier stage, such as `.impeccable/critique/`, needs its `side=` line), and `gate.sh fix <item>` passes. A marker written any other way blocks edits until it is removed and written again with Write.
+- Write it with the Write tool, whole, when no marker exists. The hook refuses it unless `run` is the `run_id` in `progress.md`, `base` is `HEAD`, the tree is clean apart from `audit/` and the `side=` paths (a side-effect path left from an earlier stage, such as `.impeccable/critique/`, needs its `side=` line), and `gate.sh fix <item> <marker>` passes: among others, the `file=` lines are exactly the row's files, and each `side=` is in `side_paths` and covers no tracked file. A marker written any other way, or in another session, blocks edits until it is removed (the resume check, for a cut-off item) and written again with Write.
 - While it exists, the plugin hooks deny Edit and Write outside the item's files and the `side=` paths (`audit/` excepted; the marker itself, `audit/fixing.ok` and `audit/hook-log.txt` not), and always on PRODUCT.md and DESIGN.md. After each edit they add a short normal note of the changed files and line counts (not an error). After a shell command they speak only when something is out of scope or a commit is not for this item; that is a problem to handle at once. A denial, a note or a problem is a prompt to go back to these steps, not the check: the check is steps 3 and 5.
 - The hooks find the site repository from the session's working folder. A run that is copied or split (for example a test runner splitting B1 and B2) starts each session at the root of its own copy.
-- Copy each denial and problem line for the item from `audit/hook-log.txt` into the fix-log line of its attempt. Lines marked `selftest` are not the item's; leave them out.
-- Once per session in stages 5 and 6, right after writing the first marker, test the hooks: pick a file name at the repository root that does not exist, `ty-dolla-design-selftest-<run_id>-<4 random letters>.txt`, check that it does not exist, and Write it. A denial means they are on. If the file gets written, they are off: `rm` that file, `rm` the marker, write this in the evidence, stop and tell the person. Write the result in the evidence, also when they are on.
+- Copy every line for the item and attempt from `audit/hook-log.txt` (denials, problems, normal notes, `write` and `side` lines) into the fix-log line of that attempt. Lines marked `selftest` are not the item's; leave them out.
+- Once per session in stages 5 and 6, right after writing the first marker, test the hooks: pick a file name at the repository root that does not exist, `ty-dolla-design-selftest-<run_id>-<4 random letters>.txt`, check that it does not exist, and Write it. They are on only if the denial says the file "is not one of the files of item". If the file gets written, or the denial gives another reason (the hooks may be broken), they are not working as they should: `rm` that file if it was written, `rm` the marker, write this and the denial text in the evidence, stop and tell the person. Write the result in the evidence, also when they are on.
 
 ## Stop at once
 

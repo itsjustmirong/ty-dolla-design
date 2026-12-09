@@ -6,7 +6,7 @@ One card per call, not per skill: the same skill's audit and critique calls get 
 |---|---|
 | Identity | name, source, version or commit, path, date read |
 | Verification | `ready-made` / `unverified` (filled from SKILL.md, not yet run; or run but not passed: say what failed) / `checked on <date>: <skill version>; Needs: each item yes/no; browser tool yes/no, subagent tool yes/no, question tool yes/no, outside-writing tool yes/no; model, OS`. Observed: stages, calls (with how many pages), who called, and paths: normal, exception, reduced. Name what was not observed |
-| Role | `judge` (can be the one judge for stages 1 and 4; a stage it cannot do uses `cards/no-skill.md`) or `helper` (adds findings next to the judge, never replaces it) |
+| Role | `judge` (can be the one judge for stages 1 and 4; a stage it cannot do uses `cards/no-skill.md`), `helper` (adds findings next to the judge, never replaces it), or `fixer` (a fix card: changes one approved row in stages 5 and 6) |
 | Stages | stage 1: yes / partial / no / unknown; stage 4: same. What it looks at (color, spacing, accessibility, ...) |
 | Allowed calls | the exact call string, with arguments. Nothing else is used, and no free text is added |
 | Who calls | `model` (the skill tool can call it) or `person` (`disable-model-invocation`, or it must be named by the person) |
@@ -26,19 +26,20 @@ A fix card (`<skill>-fix.md`, Role `fixer`) says how stages 5 and 6 can use this
 | Field | Content |
 |---|---|
 | Command possible | `yes`: which commands fix one item, and how the scope is passed (the fixed call form); `no`: `fix_mode: command` falls back to reference mode for this skill |
-| Reference possible | `yes`: the files to read; `no`: kinds fall to borrowed guidance or `cards/no-skill.md` |
+| Reference possible | `yes`: the files to read; `no`: kinds fall to borrowed guidance or `cards/no-skill.md`. A kind with a command but no reference counts as no guidance (`reference/rules.md`, "Which guidance") |
 | Side effects | paths the commands or the reading write (these become the marker's `side=` lines), questions they ask, subagents they start |
 
-One row per kind (`reference/lists-format.md`), in this order. A kind with no guidance says `none` in both columns.
+One row per kind of "Kinds" in `reference/lists-format.md`, in that order; what each kind covers is defined there, not here. A kind with no guidance says `none` in both columns. In the command column, write `(nearest)` after a command that was not made for that kind. How reference mode is used is in `reference/rules.md`, "Which guidance"; write here only what is particular to this skill.
 
-| kind | covers | command | reference (file: section) | conflicting guidance, and how it is ignored | side effects |
-|---|---|---|---|---|---|
-| `type` | font, size, weight, line height, letter spacing | | | | |
-| `color` | colors, contrast | | | | |
-| `layout` | spacing, alignment, sizes, breakpoints | | | | |
-| `finishing` | borders, radius, shadows, outlines, states | | | | |
-| `edge-case` | errors, empty results, overflow, long text | | | | |
-| `naming` | renaming or merging tokens and class names | | | | |
-| `copy` | words on the page | | | | |
-| `accessibility` | focus, labels, contrast targets, keyboard | | | | |
-| `motion` | transitions, animation, reduced motion | | | | |
+| kind | command | reference (file: section) | conflicting guidance, and how it is ignored | side effects |
+|---|---|---|---|---|
+| `type` | | | | |
+| `color` | | | | |
+| `layout` | | | | |
+| `finishing` | | | | |
+| `edge-case` | | | | |
+| `naming` | | | | |
+| `copy` | | | | |
+| `accessibility` | | | | |
+| `motion` | | | | |
+| `none` | | | | |

@@ -25,7 +25,7 @@
 
 Used for a kind whose `fixing.kinds` entry is `none`, and for every kind when no installed skill has a fix card (`reference/rules.md`, "Which guidance").
 
-- Command possible: no. Reference possible: no. Side effects: none.
+- Command possible: no. Reference possible: no. Side effects: none. Its kind table is the list of "Kinds" in `reference/lists-format.md`, with `none` in the command and reference columns for every kind.
 - Change only the approved row, with Edit or Write, to the approved value, using general knowledge of CSS and HTML only for how to write it, never for how far to go.
-- The fix-log says `guidance: no guidance`, `command available: no`, `mode: reference`, `called or read: none`, in both fix modes.
+- The fix-log says `guidance: no guidance`, `command: none`, `mode: reference`, `called or read: none`, in both fix modes.
 - Do not add outside style preferences: if the row's value looks wrong to you, fix it as approved and write a new finding.

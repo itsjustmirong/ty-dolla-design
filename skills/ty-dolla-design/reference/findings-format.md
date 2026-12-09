@@ -35,7 +35,7 @@ At the end every finding has one of four end states: `fixed`, `decided-not-to`, 
 | `fact-mismatch` | `decided-not-to` (the fact did not match) |
 | `conflict-excluded` | `decided-not-to` (contradicts the approved DESIGN.md) |
 | `no-action` | `decided-not-to`, with its reason |
-| `standard-change-proposal` | not sent yet: `not-asked-yet`; rejected: `decided-not-to`; no answer: `held (asked, no answer)`; adopted: by its fix row |
+| `standard-change-proposal` | not sent yet: `not-asked-yet`; rejected: `decided-not-to`; `no-answer`: "asked, still open", or `held (asked, no answer)` once the person says to end as is; adopted: by its fix row |
 | `standard-unsettled` | `held` until the rule is decided; then as the rule's decision |
 | `to-decision` | by its decision, below |
 | `to-fix-list` | by its fix rows, below |
@@ -44,7 +44,7 @@ At the end every finding has one of four end states: `fixed`, `decided-not-to`, 
 |---|---|
 | `fixed` | `fixed` |
 | `held` | `held` |
-| `no-answer` | `held (asked, no answer)` |
+| `no-answer` | "asked, still open"; `held (asked, no answer)` once the person says to end as is |
 | `declined`, `left-as-is` | `decided-not-to` |
 | `solved-in-common` | the end state of the common row that solved it |
 | `looks-common` | the end state of its row in `common.md`; `not-asked-yet` if it was never sent |
@@ -60,4 +60,4 @@ A finding that led to a decision (`decisions.json`, `findings`) is set `to-decis
 | `recommended` or `different`, with fix rows | by its fix rows |
 | `recommended` or `different`, no fix row | `fixed`, reason "already as decided, nothing to change", only if stage 7 measured the decided value on every cell of the rule; otherwise `held`, reason "decided, no fix row made" |
 
-A finding with several fix rows takes the first that applies, in this order: any row `held` (or `approved` and not fixed) gives `held`; else any row `no-answer` gives `held (asked, no answer)` (or "asked, still open"); else any row `pending` or never sent gives `not-asked-yet`; else any row `fixed` gives `fixed`; else `decided-not-to`. The report lists each row's end state under the finding.
+A finding with several fix rows first reads each `solved-in-common` or `looks-common` row as the end state of its common row, then takes the first that applies, in this order: any row `held` (or `approved` and not fixed) gives `held`; else any row `no-answer` gives "asked, still open" (`held (asked, no answer)` once the person says to end as is); else any row `pending` or never sent gives `not-asked-yet`; else any row `fixed` gives `fixed`; else `decided-not-to`. The report lists each row's end state under the finding.

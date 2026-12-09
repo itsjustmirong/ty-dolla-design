@@ -22,10 +22,10 @@
    - If the person named a skill or card, turn the name into one card. A `helper` card stays a helper. If the skill has more than one `judge` card, ask which.
    - If no judge was named, recommend the available `judge` card that covers stage 1 and stage 4 (`yes` or `partial`) and is called by `model`; if none, the general model (`cards/no-skill.md`). Say why and its weakness in plain words.
    - Helpers only when the person asks for them. In bundle 1, list the available helper cards in one line.
-   - If the recommended judge is a skill card that is not `checked on ...` for this environment (`reference/rules.md`) and the person did not name it, ask in one line before stage 1, with numbered choices (use it, or the general model). Save it as `audit/sent/stage-0-<round>.md`, set stage 0 `waiting-for-person`, put the question in `next`, and end the turn. With the answer, write `judge` and set stage 0 `done`.
+   - If the recommended judge is a skill card that is not `checked on ...` for this environment (`reference/rules.md`) and the person did not name it, ask in one line before stage 1, with numbered choices (use it, or the general model). Save it as `audit/sent/stage-0-<round>.md`, set stage 0 `waiting-for-person`, put the question in `next`, and end the turn. With the answer, write `judge`, then go on with step 7; stage 0 is `done` only after it.
    The person approves or changes the judge and helpers in bundle 1. Changing the judge then means redoing stage 1.
    If the person already ran a skill or named it, that counts as approved.
-7. Set where fixing guidance will come from (`reference/rules.md`, "Which guidance"): `fixing.card` is the judge's fix card (`cards/<skill>-fix.md` with Role `fixer`), or `cards/no-skill.md` if it has none. For each kind in `fixing.kinds`: `judge` if that card has a command or a reference for it; else `borrowed:<skill>` for one installed skill whose fix card has guidance for it (if several, the one whose card lists the fewest conflicting rules for that kind; say which); else `none`. Bundle 1 shows this list for approval.
+7. Set where fixing guidance will come from (`reference/rules.md`, "Which guidance"): `fixing.card` is the judge's fix card (`cards/<skill>-fix.md` with Role `fixer`), or `cards/no-skill.md` if it has none. For each kind in `fixing.kinds` (the kinds of `reference/lists-format.md`): `judge` if that card names a reference for it (a command alone does not count); else `borrowed:<skill>` for one installed skill whose fix card names a reference for it (if several, the one whose card lists the fewest conflicting rules for that kind; say which); else `none-no-card:<skills>` when installed design skills have no fix card in this build (they may have guidance this build cannot use), or `none` when no installed skill could have any. Write `side_paths`: the "Side effects" paths inside the repository of the judge's, helpers' and fix cards. Bundle 1 shows the guidance list for approval.
 
 ## Stop when
 - Not a git repository, or the working tree is not clean.
@@ -34,6 +34,6 @@
 - `git ls-files -- audit/` is not empty, the branch to switch to tracks files under `audit/`, or `audit` exists but is not this skill's (a file, a link, or a folder without `progress.md`). Ask the person.
 
 ## Evidence of done
-- `audit/progress.md` with pages, `run_id`, `fix_mode`, `fixing`, site, judge, card, version, helpers, environment with each browser item.
+- `audit/progress.md` with pages, `run_id`, `fix_mode`, `fixing`, `side_paths`, site, judge, card, version, helpers, environment with each browser item.
 - `gate:` with the result of `scripts/gate.sh 0`.
 - The branch exists, `git check-ignore -q audit/progress.md` succeeds, `git ls-files -- audit/` is empty, and `git status --porcelain` is empty.
