@@ -14,3 +14,4 @@
 ## Evidence of done
 - Every item `fixed`, `held` with reason, or `looks-common`, each fixed or held one with its line in `audit/fix-log.md`.
 - No `audit/fixing.txt` left.
+- `gate:` with the result of `scripts/gate.sh 6`.

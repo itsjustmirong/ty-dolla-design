@@ -19,3 +19,4 @@
 ## Evidence of done
 - The commit hash.
 - Counts: decisions, rules, `standard-unsettled` rules.
+- `gate:` with the result of `scripts/gate.sh 3`.

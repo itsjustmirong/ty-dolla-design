@@ -1,7 +1,7 @@
 # Stage 4: Check pages (bundle 2, read-only)
 
 ## Input
-- `DESIGN.md`, `audit/progress.md`, `audit/targets.md`, the judge's card.
+- `DESIGN.md`, `audit/progress.md`, `audit/targets.md`, the judge's card, and the fix card `fixing.card` (its kind table, to set each row's `kind`).
 - One page per session: the page named in the argument, or else the first page whose `check` is `pending`.
 
 ## Do
@@ -14,13 +14,15 @@
 7. When every page is `checked` or `awaiting-answer`, prepare bundle 2 (`reference/lists-format.md`):
    - `audit/common.md`: problems on two or more pages, or in a shared component.
    - The fix table in each page file: what is left for that page.
-   - For every fix row, its `kind`, and its `visibility` measured in the browser as `reference/rules.md` says ("Visible and not-visible changes").
-8. Send bundle 2 as one message: questions and standard change proposals first; then the visible fixes (common, then pages) with pictures, or listed for "ask first" as `ask_visible` says, `measure-failed` ones among them and marked; then the not-visible list; then any group a card marks optional. Save the message in `audit/sent/`. Set bundle 2 `sent`, stage 4 `waiting-for-person`, and end the turn.
+   - For every fix row, its `kind` from the "covers" column of the fix card's kind table, and its `visibility` measured in the browser as `reference/rules.md` says ("Visible and not-visible changes").
+   - For every visible row, its before and after pictures (`reference/pictures.md`).
+   - Run `scripts/gate.sh 4`. Send nothing until it passes.
+8. Send bundle 2 as one message: questions and standard change proposals first; then the visible fixes (common, then pages) with pictures, or listed for "ask first" as `ask_visible` says, `measure-failed` ones among them and marked; then the not-visible list; then any group a card marks optional. If `targets.confirmed` is `no`, say once that the target list was not confirmed by the person. Save the message in `audit/sent/`, add this round to each row's `asked_in`. Set bundle 2 `sent`, stage 4 `waiting-for-person`, and end the turn.
 
 ## When the answer comes
 1. Questions and proposals first. If a decision changes, update `decisions.json`, redo stage 3 for the affected rules, and show only the affected rules, pages and fixes.
 2. Pages that got answers are checked again; only new items go into a new bundle 2.
-3. Mark approved fix items `approved`, the ones the person refused or left out `declined`, and the unanswered ones `no-answer`. With "ask first", pictures the person asked for are sent and their items asked again in the same way; that send is saved too.
+3. Mark approved fix items `approved` (with `approved_in`), the ones the person refused or left out of the not-visible list `declined`, and the ones the reply does not cover `no-answer` ("Answers and no answer" in `reference/rules.md`; a message with no answer at all changes nothing). With "ask first", pictures the person asked for are sent and their items asked again in the same way; that send is saved too.
 
 ## Stop when
 - Anything outside `audit/` and the card's side-effect paths changed.
@@ -28,3 +30,4 @@
 ## Evidence of done
 - One file per page, every page `checked`; every cell `seen` or `unseen` with a reason.
 - `bundles."2": answered`, and the approved items listed.
+- `gate:` with the result of `scripts/gate.sh 4` (the hook runs it again before each item).

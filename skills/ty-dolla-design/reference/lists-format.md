@@ -12,15 +12,16 @@ The lists below are Markdown tables, one row per item, columns in this order. To
 | files | files that may change |
 | selectors | selectors or components that may change |
 | change | property: current value -> approved value |
-| kind | `type` / `color` / `layout` / `finishing` / `edge-case` / `naming` / `copy` / `none`; set when the row is written, before any fixing (`cards/impeccable-fix.md`) |
+| kind | `type` (typography) / `color` / `layout` / `finishing` / `edge-case` / `naming` (names and tokens) / `copy` / `accessibility` / `motion` / `none`; set in stage 4 when the row is written, before any fixing, from the "covers" column of the fix card's kind table (`fixing.card`) |
 | visibility | `visible` / `not-visible` / `measure-failed` (`reference/rules.md`), with the values before and after, the ΔE and the largest move |
 | pages | pages affected |
 | affects | tokens, selectors and source rules it touches; used to hold entangled items |
+| asked_in | every bundle round that asked it (`2.1`; after a resend `2.1, 2.2`), or empty if never sent |
 | approved_in | the bundle and round that approved it (`2.1`; after "fix now" also the bundle 3 round, `2.1, 3.1`), or empty |
 | status | `pending` / `approved` / `declined` / `no-answer` / `fixed` / `held` / `left-as-is` / `solved-in-common` / `looks-common` |
 | commit | commit hash once fixed; for `held`, the commit and its revert, or `none (restored before commit)` |
 
-`declined`: the person said no, or left it out of the not-visible list. `no-answer`: asked and not answered; never fixed.
+`declined`: the person said no, or left it out of the not-visible list. `no-answer`: in a reply that did not cover it (`reference/rules.md`, "Answers and no answer"); never fixed. One finding can lead to several rows; each row has its own status.
 
 ## `audit/questions.md`
 
@@ -56,17 +57,24 @@ The cells to look at (`reference/rules.md`, "Screens"). Stage 1 writes the first
 
 ## `audit/fix-log.md`
 
-One line per attempt at an item in stages 5 and 6.
+One line per attempt at an item in stages 5 and 6, written when the attempt ends. The same words in both fix modes.
 
 | Column | Content |
 |---|---|
 | item | the fix-list ID |
-| mode | `command` or `reference`; `reference (no command)` when the kind has no command |
-| called or read | `command`: the exact Skill call; `reference`: the reference files read before the edit |
-| hooks | each denial and problem note from `audit/hook-log.txt` for this item, or `none` |
-| files | files changed |
-| check | the result of steps 3 and 5 of "Fixing" in `reference/rules.md`: `fixed`, `part undone: <what>`, `restored`, `reverted`, `interrupted`, with the cells measured |
+| attempt | `1` or `2` (an `interrupted` attempt counts) |
+| kind | the row's kind |
+| guidance | where the guidance came from: `judge: <skill>`, `borrowed: <skill>`, or `no guidance` (`reference/rules.md`, "Which guidance") |
+| command available | `yes` if that fix card has a command for this kind, else `no` |
+| mode | what was used: `command` or `reference` |
+| scope | the scope line built from the row, the same in both modes: `only <selectors>; <property>: <current> -> <approved>; pages: <pages>` |
+| called or read | `command`: the exact Skill call; `reference`: the reference files and sections read before the edit; `no guidance`: `none` |
+| hooks | each denial and problem line from `audit/hook-log.txt` for this attempt (not `selftest` lines), or `none` |
+| files | files changed, side-effect paths marked `(side)` |
+| check | the result of steps 3 and 5 of "Fixing" in `reference/rules.md`: `fixed`, `part undone: <what>`, `restored`, `reverted`, `interrupted`, `held: <reason>` |
+| measured | for each cell measured in step 5: `<cell>: <property> <value before> -> <value after>`; `not measured: <why>` if it was not |
+| commit | the commit, and the revert if any, or `none` |
 
 ## `audit/sent/`
 
-One file per message sent to the person, word for word, named by bundle and round: `bundle-1-1.md`, `bundle-1-1-ask-back.md`, `bundle-2-1.md`, `stage-0.md`.
+One file per message sent to the person, word for word, named by bundle and round, never overwritten: `bundle-1-1.md`, `bundle-1-1-ask-back.md`, `bundle-1-2.md` (the resend), `bundle-2-1.md`, `bundle-3-2.md`, `stage-0-1.md`, `stage-0-2.md`. The stage 0 question counts as resent once `stage-0-2.md` exists. Pictures sent with a message are listed at its end by path (`audit/shots/...`) and, if published, by link.

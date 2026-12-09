@@ -14,7 +14,7 @@ One finding per row:
 | kind | `observation` (a fact) or `recommendation` (a suggestion) |
 | source | skill name and call, or `general model` |
 | original | the skill's own wording, score or severity mark, unchanged |
-| status | `open` / `fact-mismatch` / `conflict-excluded` / `standard-change-proposal` / `standard-unsettled` / `to-fix-list` / `no-action` |
+| status | `open` / `fact-mismatch` / `conflict-excluded` / `standard-change-proposal` / `standard-unsettled` / `to-decision` / `to-fix-list` / `no-action` |
 
 ## Checking facts
 
@@ -27,7 +27,7 @@ One finding per row:
 
 ## End states
 
-At the end every finding has one of four end states: `fixed`, `decided-not-to`, `held`, `not-asked-yet`. The final report shows each finding ID with its end state; `held` adds its reason, and `held (asked, no answer)` is shown apart from other holds.
+At the end every finding has one of four end states: `fixed`, `decided-not-to`, `held`, `not-asked-yet`. The final report shows each finding ID with its end state; `held` adds its reason, and `held (asked, no answer)` is shown apart from other holds. Items still `no-answer` before the person said to end as is are shown as "asked, still open", not as an end state (`reference/rules.md`, "Answers and no answer").
 
 | Finding status | End state |
 |---|---|
@@ -37,7 +37,8 @@ At the end every finding has one of four end states: `fixed`, `decided-not-to`, 
 | `no-action` | `decided-not-to`, with its reason |
 | `standard-change-proposal` | not sent yet: `not-asked-yet`; rejected: `decided-not-to`; no answer: `held (asked, no answer)`; adopted: by its fix row |
 | `standard-unsettled` | `held` until the rule is decided; then as the rule's decision |
-| `to-fix-list` | by its fix row, below |
+| `to-decision` | by its decision, below |
+| `to-fix-list` | by its fix rows, below |
 
 | Fix row status | End state |
 |---|---|
@@ -50,4 +51,13 @@ At the end every finding has one of four end states: `fixed`, `decided-not-to`, 
 | `pending` | `not-asked-yet` |
 | `approved` (not fixed by the end) | `held`, reason "approved, not fixed"; say so in the report |
 
-A finding that led to a decision (`decisions.json`, `findings`) and no fix row ends as the decision: `keep` is `decided-not-to`; `no-answer` is `held (asked, no answer)`.
+A finding that led to a decision (`decisions.json`, `findings`) is set `to-decision` in stage 2. It ends as follows:
+
+| Decision `choice` | End state |
+|---|---|
+| `keep` | `decided-not-to` |
+| `no-answer` | `held (asked, no answer)` once the person says to end as is; until then "asked, still open" |
+| `recommended` or `different`, with fix rows | by its fix rows |
+| `recommended` or `different`, no fix row | `fixed`, reason "already as decided, nothing to change", only if stage 7 measured the decided value on every cell of the rule; otherwise `held`, reason "decided, no fix row made" |
+
+A finding with several fix rows takes the first that applies, in this order: any row `held` (or `approved` and not fixed) gives `held`; else any row `no-answer` gives `held (asked, no answer)` (or "asked, still open"); else any row `pending` or never sent gives `not-asked-yet`; else any row `fixed` gives `fixed`; else `decided-not-to`. The report lists each row's end state under the finding.

@@ -20,7 +20,8 @@ Stage 2 writes it. It is the source of truth: DESIGN.md is made from it, not the
       "must_ask": null,
       "choice": "unset",
       "different_text": "",
-      "status": "prefilled"
+      "status": "prefilled",
+      "asked_in": ["1.1"]
     }
   ]
 }
@@ -37,11 +38,12 @@ Stage 2 writes it. It is the source of truth: DESIGN.md is made from it, not the
 - `must_ask`: `null`, or one of:
   - `not-knowable-from-site`: the site alone cannot tell (for example, which brand color is official).
   - `big-mood-change`: the change would shift the site's overall feel.
-  "All as recommended" copies each prefilled item's `prefill` into `choice`. An item left unanswered takes no default: its `choice` is `no-answer`.
+  "All as recommended" copies each prefilled item's `prefill` into `choice`. An item a reply does not cover takes no default: its `choice` is `no-answer` (`reference/rules.md`, "Answers and no answer"). A message with no answer at all changes no `choice`.
 - `findings`: the finding IDs this decision comes from; `[]` for one made from observation only.
 - `choice`: `unset` | `recommended` | `keep` | `different` | `no-answer`. A `no-answer` decision makes no rule in DESIGN.md and no fix.
 - `different_text`: the person's words for `different`, kept as written.
 - `status`: `prefilled` | `must-ask` | `approved`.
+- `asked_in`: every bundle 1 round that asked it (`"1.1"`, then `"1.2"` for the resend).
 - `keep` on an item whose current values differ means "not unified": DESIGN.md records the current values as allowed and does not pick one.
 
 ## Counting

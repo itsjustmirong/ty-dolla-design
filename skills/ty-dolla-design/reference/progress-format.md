@@ -9,6 +9,19 @@ format: 1
 mode: manual                     # manual (automatic mode comes later)
 run_id: 20261209T0900Z           # set once in stage 0 (UTC time); used in the fixing marker
 fix_mode: reference              # command | reference; a test setting, see below
+fixing:                          # where stages 5 and 6 get guidance (reference/rules.md, "Which guidance")
+  card: cards/impeccable-fix.md  # the judge's fix card; cards/no-skill.md if the judge has none
+  kinds:                         # one source per kind: judge | borrowed:<skill> | none
+    type: judge
+    color: judge
+    layout: judge
+    finishing: judge
+    edge-case: judge
+    naming: judge
+    copy: judge
+    accessibility: judge
+    motion: judge
+  approved: false                # true after bundle 1; no-answer as for judge.approved
 ask_visible: together            # together | ask-first; how visible fixes are asked (reference/rules.md)
 stage: 2                         # the stage being worked on or waited on, 0..7; always a number
 next: "Wait for the bundle 1 answer" # one action
@@ -30,7 +43,7 @@ judge:
   skill: none                    # skill name, none (general model), or person (decides from the tables)
   card: cards/no-skill.md
   version: ""                    # version or commit of the skill; fixed until the end
-  approved: false                # true after bundle 1; no-answer if bundle 1 left it unanswered
+  approved: false                # true after bundle 1; no-answer if still unanswered after the resend
 helpers: []                      # each: {skill, card, version, stages: [1, 4]}; helper cards add findings next to the judge
 environment:
   model: ""
@@ -46,9 +59,11 @@ environment:
     read_values: no              # computed values and element rects
     temp_style: no               # add a style to the page and remove it again
     observation: no              # a picture or values come back to you
+    save_picture: no             # a screenshot can be saved as a file (reference/pictures.md)
+  artifact_tool: no              # a tool that publishes a private artifact page
   subagent_tool: no
   question_tool: no
-  hooks: []                      # each: {name, runs_on, choice: off-during-fixing | on-remarks-as-findings | pending}
+  hooks: []                      # other edit hooks, never this plugin's own: {name, runs_on, choice: off-during-fixing | on-remarks-as-findings | no-answer | pending}
   outside_writers: []            # connected tools that can write outside (tickets, wikis, chat)
 pages:
   - id: home
@@ -59,8 +74,9 @@ targets:                         # counts of the cells in audit/targets.md
   total: 0
   seen: 0
   unseen: 0
+  confirmed: pending             # yes | no (used as made, not confirmed by the person) | pending
 bundles:
-  "1": sent                      # pending | sent | ask-back-sent | answered
+  "1": sent                      # pending | sent | ask-back-sent | resent | answered
   "2": pending
   "3": pending
 evidence:
@@ -69,9 +85,12 @@ evidence:
     commits: []
     open_questions: 0
     observed: "clean tree on ty-dolla-design; pages listed"
+    gate: "gate 0: pass"         # the last line of scripts/gate.sh for this stage
 ```
 
-`fix_mode` decides only how stages 5 and 6 make a change (`cards/impeccable-fix.md`); everything else is the same. It is a test setting: take it from the person's first message or the skill argument (`fix_mode: command` or `fix_mode: reference`), else `reference`. A test runner may also set it in this file before stage 5. Never ask about it and never change it yourself.
+`fix_mode` decides only how stages 5 and 6 make a change (the fix card in `fixing.card`); everything else is the same. `command` takes effect only where that card has a command for the row's kind; elsewhere the change is made in reference mode (`reference/rules.md`, "Which guidance"). It is a test setting: take it from the person's first message or the skill argument (`fix_mode: command` or `fix_mode: reference`), else `reference`. A test runner may also set it in this file before stage 5. Never ask about it and never change it yourself.
+
+A test runner that splits one run into two before stage 5 copies the site repository at the same commit and the whole `audit/` folder with it (git ignores `audit/`, so a checkout or worktree alone does not carry the approved rows), checks that both copies hold the same fix rows, and starts each copy's sessions at that copy's root.
 
 Set `stage:` when a stage starts, also when one session goes on into the next stage or goes back to an earlier one. Whenever a bundle or an ask-back is sent, that stage's entry in `stages` is `waiting-for-person` until the answer is recorded; then it goes back to `in-progress`.
 
@@ -92,9 +111,9 @@ For each stage marked `done`:
 - Stages 5 and 6: every `fixed` item has its commit; every `held` item has its revert commit, or `none (restored before commit)`; every `fixed` or `held` item has its line in `audit/fix-log.md`.
 
 Whatever the stage and its status, first look for the marker `audit/fixing.txt`. If it exists, an item was cut off:
-- Check that its `base` is an ancestor of `HEAD` and every commit after it starts with the marker's item ID (or `Revert "<ID>:`). If not, stop and tell the person.
-- Uncommitted changes to the item's files, and new files, are the cut-off attempt: restore them to `HEAD` and remove the new files.
-- Remove the marker. Add a line to `audit/fix-log.md`: the item, `interrupted`, and what was restored. A commit of the item, if any, is handled by the next check.
+- Check that its `run` is this run's `run_id`, its `base` is an ancestor of `HEAD`, and every commit after it starts with the marker's item ID (or `Revert "<ID>:`). If not, stop and tell the person.
+- Restore only what is confirmed to come from the cut-off attempt: uncommitted changes to the item's files; changes to other tracked files and new files only if `audit/hook-log.txt` shows them under this run and item (a write, a note or a problem line naming the path). Restore tracked files to `HEAD` with git, and remove those new files with `rm -- <path>`. Anything else that changed: leave it, stop and tell the person what it is.
+- Remove the marker with `rm`. Add a line to `audit/fix-log.md`: the item, `interrupted`, and what was restored. An interrupted attempt counts as one of the item's two attempts. A commit of the item, if any, is handled by the next check.
 
 For stages 5 and 6, whatever their status, before anything else: for every item in `common.md` and the page fix tables, find the latest fix commit (not a revert) whose message starts with its ID.
 - If its hash is in the item's `commit` column, the item is already recorded: do not compare it again. The row's `commit` column decides, not `progress.md`; if `progress.md` disagrees with the row, correct `progress.md` from the row.
