@@ -1,11 +1,18 @@
 {
-  "description": "ty-dolla-design test build (b-test): keeps edits inside the approved item while stages 5 and 6 fix it, and lets the fixing marker audit/fixing.txt be written only after the stage gate passes. Does nothing else unless that marker exists in the site repository.",
+  "description": "ty-dolla-design test build (b-test): keeps edits inside the approved item while stages 5 and 6 fix it, and lets the fixing marker audit/fixing.txt be written only after the stage gate passes. Stop blocks once if the turn would end with that marker still there. Does nothing else unless that marker exists in the site repository.",
   "hooks": {
     "PreToolUse": [
       {
         "matcher": "Edit|Write|MultiEdit|NotebookEdit",
         "hooks": [
           { "type": "command", "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/guard.sh\" pre", "timeout": 10 }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          { "type": "command", "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/guard.sh\" stop", "timeout": 10 }
         ]
       }
     ],

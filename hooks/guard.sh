@@ -33,6 +33,10 @@
 #              additionalContext); problems with exit 2.
 #   post-bash  PostToolUse on Bash: speak only if something is out of scope
 #              (exit 2), and not twice in a row for the same problem.
+#   stop       Stop: if a valid marker of this session is still there when the
+#              turn would end, block once (exit 2) and send the model back to
+#              the item steps. Once per run, item and attempt (a "stop block"
+#              line in audit/hook-log.txt), and never while stop_hook_active.
 # Edits under audit/ get no note and no problem report.
 #
 # Needs bash, git, awk and sed. The hook input is read with jq, else python3
@@ -246,6 +250,16 @@ if [ -z "$merrs" ]; then
   fi
 fi
 [ $json_ok = 1 ] || merrs="${merrs:+$merrs; }the hook could not read its input as JSON"
+
+if [ "$mode" = stop ]; then
+  # An invalid marker or one from another session is for the resume check.
+  [ -z "$merrs" ] || exit 0
+  printf '%s' "$input" | grep -Eq '"stop_hook_active"[[:space:]]*:[[:space:]]*true' && exit 0
+  grep -qF " stop run=$m_run item=$item attempt=$attempt stop block" "$root/audit/hook-log.txt" 2>/dev/null && exit 0
+  note "stop block"
+  echo "ty-dolla-design: item $item is still being fixed (audit/fixing.txt exists). Finish its steps in reference/rules.md, \"Fixing\": every file of the row, the compare, the commit, the browser check, the fix-log line, then rm -- audit/fixing.txt. If those steps told you to stop and ask the person, stop as you are." >&2
+  exit 2
+fi
 
 in_files() {
   local f

@@ -154,6 +154,27 @@ missing_cols() {
   ' "$f")
 }
 
+# cell_counts <file>: fails for each table row with more cells than the
+# header (an unescaped "|" inside a cell shifts every column after it). A row
+# with fewer cells is left alone: Markdown reads the missing trailing cells
+# as empty.
+cell_counts() {
+  local f="$1" line
+  [ -f "$f" ] || return 0
+  while IFS= read -r line; do
+    [ -n "$line" ] && fail "$f: $line"
+  done < <(awk "$SPLIT"'
+    /^[[:space:]]*\|/ {
+      if (!intable) { hn = split_row($0, h); intable = 1; sep = 1; next }
+      if (sep) { sep = 0; if ($0 ~ /^[[:space:]]*\|[[:space:]]*:?-/) next }
+      n = split_row($0, c)
+      if (n > hn) print "line " NR " has " n " cells, the header has " hn " (escape a \"|\" inside a cell as \"\\|\")"
+      next
+    }
+    { intable = 0 }
+  ' "$f")
+}
+
 FIND_RE='^F-'
 FIX_RE='^(C[0-9]|P-)'
 finding_files() { ls "$A/design-system.md" "$A"/pages/*.md "$A/final-check.md" 2>/dev/null; }
@@ -180,6 +201,7 @@ check_targets() {
   local seen_cells=""
   cells_pages=""
   [ -f "$A/targets.md" ] || { fail "$A/targets.md is missing"; return; }
+  cell_counts "$A/targets.md"
   missing_cols "$A/targets.md" '.' cell how check roles source status href width actions state observation reason
   while IFS=$'\037' read -r cell st href width actions state obs reason; do
     [ -n "$cell" ] || continue
@@ -344,6 +366,7 @@ case "$what" in
     grep -q '^#.*Observed' "$A/design-system.md" 2>/dev/null || fail "design-system.md has no \"Observed\" section"
     grep -q '^#.*Findings' "$A/design-system.md" 2>/dev/null || fail "design-system.md has no \"Findings\" section"
     [ -n "$(rows "$A/targets.md" cell status)" ] || fail "targets.md has no cells"
+    cell_counts "$A/targets.md"
     check_findings ;;
   2|3)
     check_progress
