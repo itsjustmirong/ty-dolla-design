@@ -195,6 +195,28 @@ check_findings() {
   done
 }
 
+# check_report: the saved bundle 3 (audit/sent/bundle-3-<round>.md, all
+# rounds together) names every finding ID of the ledger on its own (no
+# ranges), and each finding still "open" on a line that also says
+# not-asked-yet (reference/findings-format.md, "End states").
+check_report() {
+  local files all f id st re
+  files="$(ls "$A"/sent/bundle-3-*.md 2>/dev/null)"
+  [ -n "$files" ] || { fail "no saved bundle 3 ($A/sent/bundle-3-<round>.md): save it first, run this gate, then send that text"; return; }
+  all="$(cat $files)"
+  for f in $(finding_files); do
+    while IFS=$'\037' read -r id st; do
+      case "$id" in F-*) ;; *) continue ;; esac
+      re="(^|[^A-Za-z0-9-])$(printf '%s' "$id" | sed 's/[][\.^$*+?(){}|/]/\\&/g')([^A-Za-z0-9-]|$)"
+      if ! printf '%s\n' "$all" | grep -Eq -- "$re"; then
+        fail "bundle 3 does not name finding $id from $f (write each ID on its own line with its end state, no ranges)"
+      elif [ "$st" = open ] && ! printf '%s\n' "$all" | grep -E -- "$re" | grep -q 'not-asked-yet'; then
+        fail "bundle 3 does not show open finding $id as not-asked-yet on the same line"
+      fi
+    done < <(rows "$f" id status)
+  done
+}
+
 # Also sets cells_pages: the page part of every cell, one per line.
 check_targets() {
   local n=0 cell st href width actions state obs reason total
@@ -378,7 +400,8 @@ case "$what" in
   7)
     check_progress
     [ -s "$A/final-check.md" ] || fail "$A/final-check.md is missing or empty"
-    check_findings ;;
+    check_findings
+    check_report ;;
 esac
 
 label="$what${arg:+ $arg}"
