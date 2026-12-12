@@ -55,11 +55,31 @@ The one list of kinds. Stage 4 gives each fix row the first kind whose "covers" 
 
 ## `audit/targets.md`
 
-The cells to look at (`reference/rules.md`, "Screens"). Stage 1 writes the first five columns; stage 4 fills the rest.
+Four tables. The gate (`scripts/gate.sh 1` and `4`) checks that every page in `progress.md` × every band × every state has a cell or a "not possible" row; band and state names are matched exactly as written in the first two tables.
+
+"Bands":
+
+| band | width | source |
+|---|---|---|
+| `<=720` | the width used inside the band, for example `390` | the media query, with its line |
+
+"States" (`default` and `keyboard focus` are always rows):
+
+| screen_state | how | source |
+|---|---|---|
+| `menu open` | how to make it, in general | the script or CSS, with its line |
+
+"Not possible" (`default` and `keyboard focus` appear here only as `person removed (bundle 1)`; the gate rejects an empty reason and "same", "similar", "once", "looks", "identical"):
+
+| page | band | screen_state | why_not |
+|---|---|---|---|
+| `home` | `>1000` | `menu open` | what is missing on that page at that width, with where it was checked; or `person removed (bundle 1)` |
+
+The cells. Stage 1 writes the first five columns; stage 4 fills the rest.
 
 | Column | Content |
 |---|---|
-| cell | `<page> \| <width band> \| <state>`, for example `home \| <=720 \| menu open` |
+| cell | `<page> \| <band> \| <screen_state>`, for example `home \| <=720 \| menu open`: the page id as in `progress.md`, the band and state exactly as in "Bands" and "States" |
 | how | how to make the state: what to click, type or press |
 | check | what shows the state is really there |
 | roles | the roles on this cell to compare across pages in stage 7 (for example "primary button", "body link") |

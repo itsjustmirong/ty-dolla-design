@@ -6,7 +6,7 @@ Pictures are never cropped or changed: each is a whole viewport screenshot, kept
 
 ## Make them
 
-For each cell the row applies to (one is enough when they look alike; say which), numbered in the row's order (`c1`, `c2`, ...):
+For each cell the row applies to (one is enough when they look alike; say which. This is about pictures only: every cell is still opened and checked), numbered in the row's order (`c1`, `c2`, ...):
 
 1. Open the cell as "Screens" in `reference/rules.md` says. Scroll so the changed elements are inside the viewport.
 2. Read, with a script in the page, the union of the changed elements' `getBoundingClientRect()` (x, y, width, height in CSS pixels) and `innerWidth`.

@@ -219,12 +219,13 @@ check_report() {
 
 # Also sets cells_pages: the page part of every cell, one per line.
 check_targets() {
-  local n=0 cell st href width actions state obs reason total
+  local n=0 ns=0 nu=0 cell st href width actions state obs reason total
   local seen_cells=""
   cells_pages=""
   [ -f "$A/targets.md" ] || { fail "$A/targets.md is missing"; return; }
   cell_counts "$A/targets.md"
-  missing_cols "$A/targets.md" '.' cell how check roles source status href width actions state observation reason
+  # Only the cells table: its first column holds "page | band | state".
+  missing_cols "$A/targets.md" '[|]' cell how check roles source status href width actions state observation reason
   while IFS=$'\037' read -r cell st href width actions state obs reason; do
     [ -n "$cell" ] || continue
     n=$((n + 1))
@@ -233,6 +234,7 @@ check_targets() {
 $cell"
     cells_pages="$cells_pages
 $(printf '%s' "$cell" | sed 's/[[:space:]]*\\\{0,1\}|.*//')"
+    case "$st" in seen) ns=$((ns + 1)) ;; unseen) nu=$((nu + 1)) ;; esac
     case "$st" in
       seen)
         local miss=""
@@ -249,6 +251,80 @@ $(printf '%s' "$cell" | sed 's/[[:space:]]*\\\{0,1\}|.*//')"
   [ $n -gt 0 ] || fail "targets.md has no cells"
   total="$(pv 'targets\.total')"
   [ -z "$flat" ] || [ "$total" = "$n" ] || fail "targets.md has $n cells, but targets.total in progress.md is \"$total\""
+  [ -z "$flat" ] || [ "$(pv 'targets\.seen')" = "$ns" ] || fail "targets.md has $ns seen cells, but targets.seen in progress.md is \"$(pv 'targets\.seen')\""
+  [ -z "$flat" ] || [ "$(pv 'targets\.unseen')" = "$nu" ] || fail "targets.md has $nu unseen cells, but targets.unseen in progress.md is \"$(pv 'targets\.unseen')\""
+}
+
+# check_coverage: every page in progress.md × every band ("Bands" table) ×
+# every state ("States" table) is a cell, or a "Not possible" row with a
+# reason (reference/lists-format.md, audit/targets.md). Also: no cell or row
+# outside those names, no key both a cell and a Not possible row, default and
+# keyboard focus dropped only by the person, no banned or empty reason.
+# At most 20 missing keys are printed one by one; the rest are counted.
+check_coverage() {
+  local T="$A/targets.md" bands states pages cells nots i id b s r key st miss=0 k
+  [ -f "$T" ] || return
+  [ -n "$flat" ] || return
+  norm() { sed -e 's/`//g' -e 's/\\|/|/g' -e 's/[[:space:]]*|[[:space:]]*/|/g' -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//'; }
+  bands="$(rows "$T" band width | cut -d$'\037' -f1 | norm | grep -v '^$')"
+  states="$(rows "$T" screen_state how | cut -d$'\037' -f1 | norm | grep -v '^$')"
+  [ -n "$bands" ] || { fail "targets.md has no \"Bands\" table (band, width, source)"; return; }
+  [ -n "$states" ] || { fail "targets.md has no \"States\" table (screen_state, how, source)"; return; }
+  for st in default "keyboard focus"; do
+    printf '%s\n' "$states" | grep -qxF -- "$st" || fail "targets.md: the \"States\" table has no \"$st\" row"
+  done
+  pages=""
+  for i in $(printf '%s\n' "$flat" | sed -n 's/^pages\.\([0-9]*\)\.[a-z_]*=.*/\1/p' | sort -un); do
+    id="$(pv "pages\\.$i\\.id")"
+    [ -n "$id" ] || { fail "progress.md: page $i has no id"; continue; }
+    pages="$pages$id
+"
+  done
+  cells="$(rows "$T" cell status | cut -d$'\037' -f1 | norm | grep -v '^$')"
+  # each cell key: three parts, all known
+  while IFS= read -r k; do
+    [ -n "$k" ] || continue
+    IFS='|' read -r id b s r <<< "$k"
+    if [ -z "$s" ] || [ -n "$r" ]; then fail "targets.md: cell \"$k\" is not \"page | band | state\""; continue; fi
+    printf '%s' "$pages" | grep -qxF -- "$id" || fail "targets.md: cell \"$k\": page \"$id\" is not in progress.md"
+    printf '%s\n' "$bands" | grep -qxF -- "$b" || fail "targets.md: cell \"$k\": band \"$b\" is not in \"Bands\""
+    printf '%s\n' "$states" | grep -qxF -- "$s" || fail "targets.md: cell \"$k\": state \"$s\" is not in \"States\""
+  done <<< "$cells"
+  nots=""
+  while IFS=$'\037' read -r id b s r; do
+    id="$(printf '%s' "$id" | norm)"; b="$(printf '%s' "$b" | norm)"; s="$(printf '%s' "$s" | norm)"; r="$(printf '%s' "$r" | norm)"
+    [ -n "$id$b$s" ] || continue
+    key="$id|$b|$s"
+    printf '%s' "$pages" | grep -qxF -- "$id" || fail "targets.md: Not possible row \"$key\": page \"$id\" is not in progress.md"
+    printf '%s\n' "$bands" | grep -qxF -- "$b" || fail "targets.md: Not possible row \"$key\": band \"$b\" is not in \"Bands\""
+    printf '%s\n' "$states" | grep -qxF -- "$s" || fail "targets.md: Not possible row \"$key\": state \"$s\" is not in \"States\""
+    printf '%s\n' "$cells" | grep -qxF -- "$key" && fail "targets.md: \"$key\" is both a cell and a Not possible row"
+    case "$r" in
+      "person removed (bundle "*) ;;
+      *)
+        case "$s" in default|"keyboard focus") fail "targets.md: \"$key\" is in \"Not possible\"; $s is always a cell unless the person removed it (\"person removed (bundle 1)\")" ;; esac
+        if [ ${#r} -lt 12 ]; then fail "targets.md: Not possible row \"$key\" has no real reason (\"$r\")"
+        elif printf '%s' "$r" | grep -qiE '(^|[^a-z])(same|similar|once|looks|identical|like (the )?other)([^a-z]|$)'; then
+          fail "targets.md: Not possible row \"$key\": \"$r\" is a banned reason; say what is missing on that page at that width"
+        fi ;;
+    esac
+    nots="$nots$key
+"
+  done < <(rows "$T" page band screen_state why_not)
+  while IFS= read -r id; do
+    [ -n "$id" ] || continue
+    while IFS= read -r b; do
+      while IFS= read -r s; do
+        key="$id|$b|$s"
+        printf '%s\n' "$cells" | grep -qxF -- "$key" && continue
+        printf '%s' "$nots" | grep -qxF -- "$key" && continue
+        miss=$((miss + 1))
+        [ $miss -le 20 ] && fail "targets.md: no cell and no \"Not possible\" row for $id | $b | $s"
+      done <<< "$states"
+    done <<< "$bands"
+  done <<< "$pages"
+  [ $miss -gt 20 ] && fail "targets.md: $((miss - 20)) more page | band | state keys have no cell and no Not possible row"
+  return 0
 }
 
 # check_fix_rows [asked]: kind, visibility and status of every fix row. With
@@ -272,6 +348,7 @@ check_fix_rows() {
 stage4() {
   local i id check
   check_targets
+  check_coverage
   check_findings
   check_fix_rows "$1" "${2:-}"
   [ -n "$flat" ] || return
@@ -389,6 +466,7 @@ case "$what" in
     grep -q '^#.*Findings' "$A/design-system.md" 2>/dev/null || fail "design-system.md has no \"Findings\" section"
     [ -n "$(rows "$A/targets.md" cell status)" ] || fail "targets.md has no cells"
     cell_counts "$A/targets.md"
+    check_coverage
     check_findings ;;
   2|3)
     check_progress

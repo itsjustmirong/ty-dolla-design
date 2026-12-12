@@ -41,7 +41,7 @@
   3. the actual width (`innerWidth`); outside the band, the cell is `unseen` with the reason `width`;
   4. the actions that made the state: what was clicked, typed, and which keys; keyboard focus is made with the real Tab key, not by a script;
   5. the check that the state is really there (for example the menu is open and visible);
-  6. the observation that came back to you: a picture or values. Without one, the cell is not seen.
+  6. the observation that came back to you: a picture or values. Without one, the cell is not seen. For a `keyboard focus` cell: the number of focusable elements on the page, and for each Tab stop the element and its focus-ring values; the stops must reach every focusable element, or the cell names the ones not reached.
 - Never set a cell `seen`, or a page `checked`, from reading code. A cell that could not be seen stays `unseen` with its reason, and the final report lists it.
 
 ## Visible and not-visible changes
