@@ -458,7 +458,10 @@ check_fixed() {
 }
 
 case "$what" in
-  progress|0) check_progress ;;
+  progress) check_progress ;;
+  0)
+    check_progress
+    [ -z "$flat" ] || [ -n "$(pv pages_source)" ] || fail "progress.md: pages_source is empty (steps/0-setup.md, step 2)" ;;
   1)
     check_progress
     [ -s "$A/design-system.md" ] || fail "$A/design-system.md is missing or empty"

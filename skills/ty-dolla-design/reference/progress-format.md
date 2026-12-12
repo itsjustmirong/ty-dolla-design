@@ -74,6 +74,8 @@ environment:
   question_tool: no
   hooks: []                      # other edit hooks, never this plugin's own; each item: name, runs_on, choice (off-during-fixing | on-remarks-as-findings | no-answer | pending)
   outside_writers: []            # connected tools that can write outside (tickets, wikis, chat)
+pages_source: "dist/ (13 html files); cross-check: links from home, no mismatch"   # how the page list was found (steps/0-setup.md)
+pages_left_out: []               # each item: name (address, file or pattern), reason; "person removed (stage 0)" when the person left it out
 pages:
   - id: home
     path: index.html
