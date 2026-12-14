@@ -30,7 +30,7 @@ One finding per row:
 
 Set `basis` on every recommendation, after its facts are checked. A recommendation whose criterion cannot be measured at all ("too many sections", "cut the label") is `none` at once; it does not wait for its observation rows:
 
-- `standard`: a published number the finding names (text contrast 4.5:1, target size 24px), measured on the cell it was seen on and failing there. A suspected failure not yet measured stays `open` until it is measured; it is never `none`.
+- `standard`: a published number the finding names (text contrast 4.5:1, target size 24px), measured on the cell it was seen on and failing there. A suspected failure not yet measured stays `open` until it is measured; it is never `none`. Measured and passing, it keeps basis `standard` and is `fact-mismatch`.
 - `broken`: behavior seen broken on a cell: clipped or overlapping text, overflow, a control that does not open or close, a missing focus mark.
 - `design-md`: it breaks DESIGN.md or an approved decision (before stage 3: a decision a person wrote in the repository).
 - `none`: nothing above. Words such as "AI pattern", "noise", "generic", "bland", "too many", "make it bolder" are judgments, not criteria.
@@ -44,7 +44,7 @@ A recommendation with basis `none` is a taste finding. The skill never fixes it 
 - Stage 1: it becomes a decision with `taste` (`reference/decisions-format.md`), status `to-decision`.
 - Stage 4 and stage 7: status `taste-question`; bundle 2 asks it (`steps/4-check.md`). Any answer to it, keep or change, becomes a decision (`reference/decisions-format.md`), and the finding is set `to-decision`.
 - An element DESIGN.md already records as kept (stage 3, "Kept on purpose") is `conflict-excluded` when flagged again, at any stage, not asked again, unless the scope or the standard changed.
-- The element's role in the question is what was seen on a cell: where it sits, what it aligns with, whether it is the only accent in its section, what moves when it is hidden (measured). With nothing seen, write "role unclear". Never write what anyone intended, except what the person said.
+- The element's role in the question is what was seen on a cell: where it sits, what it aligns with, whether it is the only accent in its section, what moves when it is hidden (measured). In stage 1, before cells are seen, write what the code shows (where it is used, how often, its spacing) and mark it "from code, not yet seen on a cell". With nothing seen, write "role unclear". Never write what anyone intended, except what the person said.
 - One question per kind of element: the same flag on several places (every section label) is one item listing where.
 
 ## End states
