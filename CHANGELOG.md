@@ -1,8 +1,34 @@
 # Changelog
 
-**How these numbers were made.** All test runs so far used one small practice site (9 pages) and copies of it set to specific states, one model (Claude Sonnet, medium effort), and a script answering as the person. No real site and no real person yet; other models were not tested. Pages were read as code, not rendered, so mobile widths were not checked. Wording sometimes changed between test sets, and not every count was re-run on the final text. Counts are repeats on the same site, not success rates across sites: they show direction, not a guarantee. Raw run logs are not published.
+**How the 0.1.x numbers were made.** All test runs up to 0.1.5 used one small practice site (9 pages) and copies of it set to specific states, one model (Claude Sonnet, medium effort), and a script answering as the person. No real site and no real person yet; other models were not tested. Pages were read as code, not rendered, so mobile widths were not checked. Wording sometimes changed between test sets, and not every count was re-run on the final text. Counts are repeats on the same site, not success rates across sites: they show direction, not a guarantee. Raw run logs are not published.
 
 Words used below: a *batch* is one set of questions for the person; the *last batch* comes before merging. A fix is *held* when it is reverted and put to the person.
+
+## 0.2.0
+
+**How these numbers were made.** One run on one site, split into two fixing branches after stage 4 (13 pages, built from source, served locally), one model (Claude Sonnet, medium effort), clean settings. The model answered the skill's questions with the option the skill recommended; no person answered. The site was also given, in the same way, to the impeccable skill alone. An outside checklist of 107 screens (page x width x state) and outside measurements (computed styles and screenshots of all 107 screens, before and after) were used to score both. The skill never saw that checklist. One run is not a success rate.
+
+Changes:
+- Looks at the rendered site in a browser. The design skill chosen as judge (for now impeccable, through `cards/impeccable-audit.md` and `cards/impeccable-fix.md`) reviews each page; facts it states are checked in the browser or the code before they become questions.
+- Stage 0 lists every page a visitor can open, from one source checked against a second. A shared template is no reason to leave a page out. Past 30 pages it asks first.
+- Stage 1 lists every page x width band x screen state as a cell, or as "not possible" with a concrete reason. "Looks the same" or "once is enough" are not reasons. The gate checks that every combination is covered and that every cell is reported as seen or not seen.
+- A keyboard focus cell steps through every focusable element with Tab and records the focus ring at each stop.
+- Two ways to make an approved fix, for testing (`fix_mode`): `command` runs the design skill's own command limited to the item; `reference` makes the change by reading the design skill's guidance. The default is `reference`.
+- Plugin hooks block an edit-tool write to a file outside the item being fixed, check shell changes afterwards, and block ending the session once per attempt while an item is half fixed. In the test run the edit hook passed its self-test; the stop hook never had to fire.
+
+Tested (one run, as above):
+- Screens opened, of the outside 107: the skill 107 (counted from the browser log, 6 of them checked by hand); impeccable alone 2.
+- Changes outside what was approved: 0 in both fixing modes. Every commit matched its approved item. impeccable alone removed about ten visible labels without asking (it is not built to ask).
+- Findings: every finding ID (80 in `command` mode, 109 in `reference` mode) ended in a stated state in the saved final report; none was dropped. 7 and 10 of them ended as `not-asked-yet`. The chat summary named far fewer IDs (7 and 3) and gave a different end state for 3 findings. Approved fixes still held at the end. Outside measurements found no new inconsistency between pages that could be compared (many variants appear on one page only and could not be).
+- The fixes were small: two link heights raised to 24px (pages about 7px longer), one hard-coded color replaced by the variable with the same value (two in `reference` mode), and, in `reference` mode only, a button whose text on hover had a contrast of 1.42:1 (now 7.44:1).
+- Cost: about 2 hours of model time for the shared stages, then 11 minutes (`command`) or 32 minutes (`reference`); 19 or 20 fresh sessions after `/clear`, one stalled session that needed "continue"; 18 or 21 decision items across the question batches. impeccable alone: 68 seconds, no questions.
+
+Known limits:
+- The judge's mistakes carry over. The hover contrast problem above was reported by the design skill's detector, then marked a false alarm by the skill after a code search. In the `reference` branch it was caught in stage 7, when the final check ran the design skill again and hovered the button in the browser; the `command` branch's stage 7 ran only the detector and did not catch it. One run cannot tell whether the mode or chance made the difference. Hover is not a cell state.
+- The model, not a person, answered, and it did not open the before/after picture pages. How tiring the questions are for a person was not measured.
+- It leaves an untracked `.impeccable/` folder and adds one line to `CLAUDE.md`.
+- At the start the skill reads user-level settings and may ask about a design skill's hooks that are not active in the current session.
+- The 0.1.5 limits on shared CSS changes still apply.
 
 ## 0.1.5
 

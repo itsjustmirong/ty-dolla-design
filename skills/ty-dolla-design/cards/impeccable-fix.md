@@ -5,7 +5,7 @@ How one approved item is changed with impeccable's guidance, in each `fix_mode`.
 | Field | Content |
 |---|---|
 | Identity | impeccable, github.com/pbakaus/impeccable, version 4.8.0 (SKILL.md `version`), installed as a user skill (`$HOME/.claude/skills/impeccable`), read 2026-12-09 |
-| Verification | `unverified`: written from SKILL.md and the reference files, not yet run. Whether a command honors the scope text after its target is not known: its argument is one `[target]` |
+| Verification | `checked on 2026-12-14`: impeccable 4.8.0; Needs: own binary yes, shell yes; browser tool yes, subagent tool not used, question tool no, outside-writing tool no; claude-sonnet-5-5 (effort medium, non-interactive), macOS 26. Observed: stage 5, one site of 13 pages. `command` mode: colorize (1 item) and layout (2 items) each kept to the scope text; each commit's diff equalled its approved row. `reference` mode: 5 items, each diff equal to its row. Stage 6 had no rows. Not observed: other commands, a command that goes past its scope |
 | Role | `fixer`: changes one approved row in stages 5 and 6; never a judge or helper |
 | Stages | stage 5: yes; stage 6: yes; no other stage |
 | Allowed calls | `command`: skill `impeccable`, arguments in the form under "Command mode". `reference`: `<impeccable folder>/scripts/impeccable context`, once per session. Nothing else |
