@@ -28,7 +28,7 @@ One finding per row:
 
 ## Facts and taste
 
-Set `basis` on every recommendation, after its facts are checked:
+Set `basis` on every recommendation, after its facts are checked. A recommendation whose criterion cannot be measured at all ("too many sections", "cut the label") is `none` at once; it does not wait for its observation rows:
 
 - `standard`: a published number the finding names (text contrast 4.5:1, target size 24px), measured on the cell it was seen on and failing there. A suspected failure not yet measured stays `open` until it is measured; it is never `none`.
 - `broken`: behavior seen broken on a cell: clipped or overlapping text, overflow, a control that does not open or close, a missing focus mark.

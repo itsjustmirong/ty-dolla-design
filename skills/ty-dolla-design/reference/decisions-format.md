@@ -36,7 +36,7 @@ Stage 2 writes it. It is the source of truth: DESIGN.md is made from it, not the
   - `recommended`: only when the evidence points one way (an approved standard is broken, or the same use has two values). Before stage 3, an "approved standard" means only a decision a person wrote down in the repository (for example in README); a value outside the token scale is not a broken standard by itself. Write the evidence location.
   - `keep`: when the current value is used consistently across the site, even if a skill objects or it is outside the token scale. Show the frequency.
   - `none`: for must-ask items.
-  - A taste item (`taste` set) is prefilled `keep`, never `recommended`, so "all as recommended" changes nothing for it; it changes only when the person names it. If it is also `big-mood-change`, it is must-ask as usual.
+  - A taste item (`taste` set) is prefilled `keep`, never `recommended`, so "all as recommended" changes nothing for it; it changes only when the person names it. If it is also `big-mood-change`, it is must-ask as usual: prefill `none`, and only the person's words decide it.
 - `taste`: `null`, or for a taste finding (`reference/findings-format.md`, "Facts and taste"):
   `{"flagged": "<the design skill's words, unchanged>", "where": ["<every place, by cell or selector>"], "role": "<what was seen on a cell, or 'role unclear'>", "role_evidence": ["<cell id and measurement>"], "options": ["<at most three, the model's proposals>"]}`.
   The options always include "keep as is" and, where the flag asks for it, "remove". An option that removes something says what fills its place (spacing, alignment), measured where it can be.
