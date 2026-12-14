@@ -181,22 +181,33 @@ finding_files() { ls "$A/design-system.md" "$A"/pages/*.md "$A/final-check.md" 2
 fix_files() { ls "$A/common.md" "$A"/pages/*.md 2>/dev/null; }
 
 check_findings() {
-  local f id st
+  local f id st kind basis bcol
   for f in $(finding_files); do
-    missing_cols "$f" "$FIND_RE" id where cell what evidence kind basis source original status
+    # basis is new in 0.2.1: required from stage 1 on new audits; a ledger
+    # written before it (no basis column) is read without basis checks.
+    if [ "$what" = 1 ] || grep -Eqi '^[[:space:]]*\|.*\|[[:space:]]*basis[[:space:]]*\|' "$f"; then
+      missing_cols "$f" "$FIND_RE" id where cell what evidence kind basis source original status; bcol=basis
+    else
+      missing_cols "$f" "$FIND_RE" id where cell what evidence kind source original status; bcol=kind
+    fi
     while IFS=$'\037' read -r id _ st kind basis; do
       [ -n "$id" ] || continue
-      case "$kind:$basis" in
-        recommendation:standard|recommendation:broken|recommendation:design-md|recommendation:none|observation:-|observation:) ;;
+      kind="$(printf '%s' "$kind" | tr -d '`' | tr 'A-Z' 'a-z')"; basis="$(printf '%s' "$basis" | tr -d '`' | tr 'A-Z' 'a-z')"
+      if [ "$bcol" = basis ]; then
+      case "$kind:$basis:$st" in
+        recommendation:standard:*|recommendation:broken:*|recommendation:design-md:*|recommendation:none:*|observation:-:*|observation::*|recommendation::open) ;;
+        recommendation::*) fail "$f: finding $id is a recommendation with no basis; only an open row may leave it empty" ;;
         recommendation:*) fail "$f: finding $id is a recommendation with basis \"$basis\" (standard, broken, design-md or none)" ;;
       esac
-      [ "$st" = taste-question ] && [ "$basis" != none ] && fail "$f: finding $id is taste-question but its basis is \"$basis\", not none"
+      [ "$st" = taste-question ] && { [ "$kind" = recommendation ] && [ "$basis" = none ] || fail "$f: finding $id is taste-question but is not a recommendation with basis none"; }
+      [ "$st" = to-fix-list ] && [ "$basis" = none ] && fail "$f: finding $id has basis none (taste) but is to-fix-list; taste goes to a decision or a taste question"
+      fi
       case "$st" in
         open|fact-mismatch|conflict-excluded|standard-change-proposal|standard-unsettled|taste-question|to-fix-list|to-decision|no-action) ;;
         "") fail "$f: finding $id has no status" ;;
         *) fail "$f: finding $id has status \"$st\", not one of reference/findings-format.md" ;;
       esac
-    done < <(rows "$f" id where status kind basis)
+    done < <(rows "$f" id where status kind $bcol)
   done
 }
 
