@@ -4,6 +4,22 @@
 
 Words used below: a *batch* is one set of questions for the person; the *last batch* comes before merging. A fix is *held* when it is reverted and put to the person.
 
+## 0.2.1
+
+**How this was checked.** One partial run on the same site as 0.2.0 (stages 0 to 3, then stage 4 on 4 of 13 pages), one model, clean settings, the model answering as the person with the recommended options. Separately, the new rules were applied by a fresh model to a saved report from another design skill (hallmark) that marks a heading label as `FAIL`. Not a success rate.
+
+Changes:
+- Every recommendation gets a `basis`: `standard` (a published number, measured and failing), `broken` (behavior seen broken), `design-md` (breaks DESIGN.md or an approved decision), or `none`. A design skill's own severity, tier, score or rule number is never a basis. The gate checks the field and refuses a `none` finding in a fix list.
+- A `none` recommendation is a taste item. In bundle 1 it is a decision prefilled `keep as is`; in bundle 2 a taste question. Each shows the skill's words, the element's role as seen (or "role unclear"), and up to three options; "all as recommended" keeps it, and it changes only when the person names it. Taste items that would change the site's overall feel stay must-ask.
+- Kept taste items go into DESIGN.md under "Kept on purpose"; the same flag later is excluded instead of asked again.
+- Ledgers written by 0.2.0 (no `basis` column) still pass the gate from stage 2 on.
+
+Results:
+- The judge flagged the hero's section label as a "slop" pattern ("drop the eyebrow"). It was asked as a taste item with three options and the default kept; DESIGN.md recorded it as kept on purpose. On the 4 pages checked in stage 4 the same label was flagged again and excluded, not asked again. No source file changed before approval.
+- The hallmark report: the label (`FAIL 54`) came out as a taste item; a contrast failure (`FAIL 40`, 2.36:1) did not, and stayed open until measured.
+- One misfiled row: a size rule that was measured and passed was written as taste instead of a fact that did not hold; the wording was fixed after the run. The stage 1 "role" was written from code, since cells are seen only in stage 4; the rule now says so.
+- Not yet tested: a person choosing to change a taste item, and stage 7.
+
 ## 0.2.0
 
 **How these numbers were made.** One run on one site, split into two fixing branches after stage 4 (13 pages, built from source, served locally), one model (Claude Sonnet, medium effort), clean settings. The model answered the skill's questions with the option the skill recommended; no person answered. The site was also given, in the same way, to the impeccable skill alone. An outside checklist of 107 screens (page x width x state) and outside measurements (computed styles and screenshots of all 107 screens, before and after) were used to score both. The skill never saw that checklist. One run is not a success rate.
