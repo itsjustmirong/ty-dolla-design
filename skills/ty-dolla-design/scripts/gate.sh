@@ -183,15 +183,20 @@ fix_files() { ls "$A/common.md" "$A"/pages/*.md 2>/dev/null; }
 check_findings() {
   local f id st
   for f in $(finding_files); do
-    missing_cols "$f" "$FIND_RE" id where cell what evidence kind source original status
-    while IFS=$'\037' read -r id _ st; do
+    missing_cols "$f" "$FIND_RE" id where cell what evidence kind basis source original status
+    while IFS=$'\037' read -r id _ st kind basis; do
       [ -n "$id" ] || continue
+      case "$kind:$basis" in
+        recommendation:standard|recommendation:broken|recommendation:design-md|recommendation:none|observation:-|observation:) ;;
+        recommendation:*) fail "$f: finding $id is a recommendation with basis \"$basis\" (standard, broken, design-md or none)" ;;
+      esac
+      [ "$st" = taste-question ] && [ "$basis" != none ] && fail "$f: finding $id is taste-question but its basis is \"$basis\", not none"
       case "$st" in
-        open|fact-mismatch|conflict-excluded|standard-change-proposal|standard-unsettled|to-fix-list|to-decision|no-action) ;;
+        open|fact-mismatch|conflict-excluded|standard-change-proposal|standard-unsettled|taste-question|to-fix-list|to-decision|no-action) ;;
         "") fail "$f: finding $id has no status" ;;
         *) fail "$f: finding $id has status \"$st\", not one of reference/findings-format.md" ;;
       esac
-    done < <(rows "$f" id where status)
+    done < <(rows "$f" id where status kind basis)
   done
 }
 

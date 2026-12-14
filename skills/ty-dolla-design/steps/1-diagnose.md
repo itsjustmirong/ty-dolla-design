@@ -17,7 +17,7 @@
    - Otherwise use the stage 1 call exactly as the card's "Allowed calls" says, and follow the card's own rules. If the card's "Who calls" is `model`, call it. If it is `person`, follow the person-call rule in `reference/rules.md`.
    - Then each helper that runs in stage 1 (see "Cards" in `reference/rules.md`), the same way.
 4. In the same session, write each result into `audit/design-system.md`, section "Findings", in the format of `reference/findings-format.md`, before the next call.
-5. For each finding, check the facts against the "Observed" table.
+5. For each finding, check the facts against the "Observed" table, then set `basis` on each recommendation and split mixed findings (`reference/findings-format.md`, "Facts and taste"). A `standard` or `broken` basis needs a measurement in the browser; until then the finding stays `open`.
 6. Mark items that would change the overall feel of the site as `big-mood-change`.
 7. Pass any question the skill asked to `audit/questions.md` (`reference/lists-format.md`), word for word.
 

@@ -18,6 +18,7 @@ Stage 2 writes it. It is the source of truth: DESIGN.md is made from it, not the
       "source": "observation",
       "prefill": "recommended",
       "must_ask": null,
+      "taste": null,
       "choice": "unset",
       "different_text": "",
       "status": "prefilled",
@@ -35,7 +36,10 @@ Stage 2 writes it. It is the source of truth: DESIGN.md is made from it, not the
   - `recommended`: only when the evidence points one way (an approved standard is broken, or the same use has two values). Before stage 3, an "approved standard" means only a decision a person wrote down in the repository (for example in README); a value outside the token scale is not a broken standard by itself. Write the evidence location.
   - `keep`: when the current value is used consistently across the site, even if a skill objects or it is outside the token scale. Show the frequency.
   - `none`: for must-ask items.
-- `must_ask`: `null`, or one of:
+  - A taste item (`taste` set) is prefilled `keep`, never `recommended`, so "all as recommended" changes nothing for it; it changes only when the person names it. If it is also `big-mood-change`, it is must-ask as usual.
+- `taste`: `null`, or for a taste finding (`reference/findings-format.md`, "Facts and taste"):
+  `{"flagged": "<the design skill's words, unchanged>", "where": ["<every place, by cell or selector>"], "role": "<what was seen on a cell, or 'role unclear'>", "role_evidence": ["<cell id and measurement>"], "options": ["<at most three, the model's proposals>"]}`.
+  The options always include "keep as is". An option that removes something says what fills its place (spacing, alignment), measured where it can be.- `must_ask`: `null`, or one of:
   - `not-knowable-from-site`: the site alone cannot tell (for example, which brand color is official).
   - `big-mood-change`: the change would shift the site's overall feel.
   "All as recommended" copies each prefilled item's `prefill` into `choice`. An item a reply does not cover takes no default: its `choice` is `no-answer` (`reference/rules.md`, "Answers and no answer"). A message with no answer at all changes no `choice`.

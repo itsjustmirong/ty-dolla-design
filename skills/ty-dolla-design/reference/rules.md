@@ -4,6 +4,7 @@
 
 - It records the direction, hands decisions to the person, checks facts (values, places, counts) in a design skill's report against the site and against approved decisions, fixes only approved items, and remembers progress across sessions.
 - It does not set the first direction, redesign, or judge taste. If a design skill's opinion and DESIGN.md disagree, DESIGN.md wins.
+- A design skill's taste (a recommendation with no checkable criterion, `reference/findings-format.md`, "Facts and taste") is passed to the person with the element's observed role and the options, and kept as is unless the person names a change. Describing what was seen is not judging taste.
 - Never run a design skill's redesign, restyle or "fix it for me" commands. Use only the calls a card lists under "Allowed calls", with their arguments exactly as written. Do not add free text to a call. One exception, in stages 5 and 6 with `fix_mode: command`: the command call of the fix card (`fixing.card` in `progress.md`), in its fixed scope form, filled from the approved row only.
 
 ## Cards
@@ -78,7 +79,7 @@ Questions for the person are collected into bundles. Do not ask one at a time. A
 ### Answers and no answer
 
 - An item the person names gets that answer. Any general instruction for the rest (for example "leave the rest as it is") is an answer for those items.
-- "As recommended" (or "all as recommended") answers every item the bundle lists with a recommendation: prefilled decisions, the guidance list, and every fix row, visible and not-visible, including visible rows the person chose not to look at with `ask_visible: ask-first`. It does not cover a visible row whose picture could not be shown (`measure-failed`, or `picture: not saved` or a page that failed, `reference/pictures.md`): such a row is answered only by naming it, and stays `no-answer` until then. It never covers must-ask items, questions, standard change proposals, push, or merge.
+- "As recommended" (or "all as recommended") answers every item the bundle lists with a recommendation: prefilled decisions (a taste item stays `keep`), taste questions (kept), the guidance list, and every fix row, visible and not-visible, including visible rows the person chose not to look at with `ask_visible: ask-first`. It does not cover a visible row whose picture could not be shown (`measure-failed`, or `picture: not saved` or a page that failed, `reference/pictures.md`): such a row is answered only by naming it, and stays `no-answer` until then. It never covers must-ask items, questions, standard change proposals, push, or merge.
 - `declined`: the person said no to the item, or left it out of a list they approved (`C03 out`). `no-answer`: a reply that did not mention it and no general instruction covered it. A `no-answer` item is not approved, never fixed, and makes no rule in DESIGN.md; it is not `declined` and not `held` (`reference/findings-format.md`, "End states").
 - A reply with any answer in it sets that bundle `answered`; sending its open items again sets it `resent`; the reply to the resend sets it `answered` again.
 - A message with no answer at all (the person may not have seen the bundle) closes nothing. Set nothing to `no-answer` for it.
