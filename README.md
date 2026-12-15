@@ -16,7 +16,14 @@ It is a procedure, not a designer. A design skill or a person decides what is go
 
 ## Use
 
-Install it as a Claude Code plugin from this repository, or copy `skills/ty-dolla-design/` into a skills folder. In a site's git repository, run:
+Install it as a Claude Code plugin (copying only the skill folder leaves out the hooks):
+
+```
+claude plugin marketplace add itsjustmirong/ty-dolla-design
+claude plugin install ty-dolla-design@ty-dolla-design
+```
+
+Restart Claude Code. Then, in a site's git repository with no uncommitted changes, run:
 
 ```
 /ty-dolla-design

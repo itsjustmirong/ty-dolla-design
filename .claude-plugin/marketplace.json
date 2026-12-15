@@ -1,0 +1,17 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "ty-dolla-design",
+  "description": "Keeps an existing website's design consistent across sessions.",
+  "owner": {
+    "name": "itsjustmirong",
+    "url": "https://github.com/itsjustmirong"
+  },
+  "plugins": [
+    {
+      "name": "ty-dolla-design",
+      "description": "Lists every page, width and screen state to check in a browser, uses a design skill as the judge, and changes only what a person approved.",
+      "source": "./",
+      "category": "design"
+    }
+  ]
+}
