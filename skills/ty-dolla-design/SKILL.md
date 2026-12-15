@@ -23,12 +23,22 @@ Reply in the language the user writes in. Inside `audit/`, write prose in that l
 5. If, after the resume check, the current stage is still `waiting-for-person` and the message holds no answer: if that bundle (or the stage 0 question) is not yet `resent`, do what "Answers and no answer" in `reference/rules.md` says: the work that does not depend on the answer, then one resend. If it is already `resent`, show again its latest saved text in `audit/sent/`, word for word, and wait. If a CSS effect in it can no longer be confirmed in the current code (`reference/rules.md`), add a note after the text; do not change the text. Keep what the resume check changed, and change no other file or state. Never close a question because no answer came.
 6. Open only the current stage file from the table below and the cards named in `progress.md` (and `cards/no-skill.md` when a rule says this stage uses it; in stages 5 and 6 also the fix card `fixing.card` and the fix cards that `fixing.kinds` borrows from). Do not open other stage files, with one exception: when the message answers a bundle or question sent from another stage (a resend), also open that stage's file for its "When the answer comes".
 7. Do the stage. Before setting a stage `done`, run its gate (`reference/rules.md`, "Stage gates") and write the result line in its evidence. Write `audit/progress.md` last.
-8. End the turn with exactly one of the following. A done phrase is the last line, even after a long summary; it may be translated into the user's language if `/clear` and the stage number or page id stay as they are. Tools read `audit/`, not this phrase.
+8. If the stage or page is done and `environment.subagent_tool` is `yes`, do not end the turn: go on as "Going on without `/clear`" below. Otherwise end the turn with exactly one of the following. A done phrase is the last line, even after a long summary; it may be translated into the user's language if `/clear` and the stage number or page id stay as they are. Tools read `audit/`, not this phrase.
    - Stage done: "Stage N done. Run `/clear`, then run this skill again."
    - Part of a stage done (stage 4 page, stage 5 or 6 item batch): "Page <id> done. Run `/clear`, then run this skill again."
    - A person must answer: the bundle message, and nothing after it.
    - A person must paste a line for a design skill: how to come back, then that line as the last line. Nothing after it, no done phrase.
    - A stop: what happened, and what the person can do.
+
+## Going on without `/clear`
+
+The person should not have to type `/clear` and run the skill again after every stage. When a stage or page is done and a subagent tool is available, run what comes next in a fresh subagent, one at a time, from this session:
+
+- Brief it with only: "Run the ty-dolla-design skill in <repository path>, from `SKILL.md` step 1, for one stage or one page, then stop. Return: the stage or page done, the gate line, and the last message you would have shown the person, word for word." It reads `audit/` for everything else.
+- When it returns, check `audit/progress.md` yourself (the stage and `next` moved, the gate line is there). Say in one line what was done. Then start the next one the same way.
+- Stop and end the turn when the subagent's last message is a bundle, a question, a line the person must paste, or a stop: show that message word for word as your own last message, after at most one line of your own. The person answers here, and the next run starts from this session as usual.
+- A card whose "Who calls" is `person` cannot be run this way: end the turn with the done phrase as below.
+- With no subagent tool, or if a subagent fails twice, end the turn with the done phrase as below.
 
 ## Stages
 
