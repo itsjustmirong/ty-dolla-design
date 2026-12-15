@@ -8,7 +8,7 @@ argument-hint: "[stage] [page]"
 
 A procedure skill. It keeps the order of work, the records, and the safety rules. It does not judge whether a design is good: that judgment comes from the chosen design skill, from DESIGN.md, or from the person.
 
-Status: 0.2.1, manual mode for an existing site. It looks at the rendered site in a browser, uses a design skill as the judge when one is installed (tested end to end with impeccable), and checks its records with a stage gate. `fix_mode` (`reference/progress-format.md`) stays a test setting; the default is `reference`. Automatic mode and the new-site path come later.
+Status: 0.2.2, manual mode for an existing site. It looks at the rendered site in a browser, uses a design skill as the judge when one is installed (tested end to end with impeccable), and checks its records with a stage gate. `fix_mode` (`reference/progress-format.md`) stays a test setting; the default is `reference`. Automatic mode and the new-site path come later.
 
 ## Language
 

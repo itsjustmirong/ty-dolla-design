@@ -4,6 +4,18 @@
 
 Words used below: a *batch* is one set of questions for the person; the *last batch* comes before merging. A fix is *held* when it is reverted and put to the person.
 
+## 0.2.2
+
+**How this was checked.** One full run, stages 0 to 7, on the same 13-page site as 0.2.1, with the 0.2.2 worker loop before the last two changes below; one model (Claude Opus), clean settings, the model answering as the person (recommended answers; where none was given, the smallest change; merge declined). It reached the final report with gate 7 passing, in 6 calls (1 start, 5 answers, 0 restarts with `/clear`), 12 approved fixes each in its own commit. About 4.6 hours of model time; two answers each waited almost 2 hours. Only the path where every answer is the recommended one was run. Not a success rate.
+
+Changes:
+- Going on without `/clear`: when a stage or page is done and a subagent tool is available, the session runs the next stage, page or fixing batch in a fresh subagent (a worker), one at a time. It ends the turn only when a person must answer, a worker stops, or nothing moves twice. Workers never start workers or other subagents of their own (a design skill's own subagents are part of its call). A new SubagentStop hook guards a worker that ends with an item still open.
+- Stage 7's judge re-check runs one page per worker, each page ending with a done line; gate 7 checks that every page has exactly one.
+- Stage 0 starts the site's dev or preview command itself, in the background, when no address is given, with one fallback, and stops only a process it started. Before using an address it checks that the server listening there runs from this repository; a server of another checkout of the same site on the default port is neither used nor stopped, and this repository's server is started on a free port. A fix that shows no change anywhere first re-checks the server before it counts as failed.
+- Stage 0 no longer stops to ask when the judge card was checked with a different browser, question or subagent tool or model; it compares the first call and names the difference in bundle 1.
+- Only design skills that can be called in this session are offered or accepted as judge or helper; one found only in a folder is listed as installed but not loaded. A helper call refused before it runs is recorded as dropped for the rest of the run, not done by hand, and the next bundle names the pages without its results.
+- Bundle 1 offers helpers with a call in stage 4 or later and says whether their findings are mostly checkable.
+
 ## 0.2.1
 
 **How this was checked.** One partial run on the same site as 0.2.0 (stages 0 to 3, then stage 4 on 4 of 13 pages), one model, clean settings, the model answering as the person with the recommended options. Separately, the new rules were applied by a fresh model to a saved report from another design skill (hallmark) that marks a heading label as `FAIL`. Not a success rate.
