@@ -51,7 +51,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/guard.sh\" stop",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/guard.sh\" substop",
             "timeout": 10
           }
         ]
