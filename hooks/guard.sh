@@ -257,7 +257,7 @@ if [ "$mode" = stop ]; then
   printf '%s' "$input" | grep -Eq '"stop_hook_active"[[:space:]]*:[[:space:]]*true' && exit 0
   grep -qF " stop run=$m_run item=$item attempt=$attempt stop block" "$root/audit/hook-log.txt" 2>/dev/null && exit 0
   note "stop block"
-  echo "ty-dolla-design: item $item is still being fixed (audit/fixing.txt exists). Finish its steps in reference/rules.md, \"Fixing\": every file of the row, the compare, the commit, the browser check, the fix-log line, then rm -- audit/fixing.txt. If those steps told you to stop and ask the person, stop as you are." >&2
+  echo "ty-dolla-design: item $item is still being fixed (audit/fixing.txt exists). Finish its steps in reference/rules.md, \"Fixing\": every file of the row, the compare, the commit, the browser check, the fix-log line, then rm -- audit/fixing.txt. If those steps told you to stop and ask the person, stop as you are. If you are the parent that only starts workers (SKILL.md, \"Going on without /clear\"), start the next worker instead; its resume check handles the marker." >&2
   exit 2
 fi
 

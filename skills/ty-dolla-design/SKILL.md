@@ -23,7 +23,7 @@ Reply in the language the user writes in. Inside `audit/`, write prose in that l
 5. If, after the resume check, the current stage is still `waiting-for-person` and the message holds no answer: if that bundle (or the stage 0 question) is not yet `resent`, do what "Answers and no answer" in `reference/rules.md` says: the work that does not depend on the answer, then one resend. If it is already `resent`, show again its latest saved text in `audit/sent/`, word for word, and wait. If a CSS effect in it can no longer be confirmed in the current code (`reference/rules.md`), add a note after the text; do not change the text. Keep what the resume check changed, and change no other file or state. Never close a question because no answer came.
 6. Open only the current stage file from the table below and the cards named in `progress.md` (and `cards/no-skill.md` when a rule says this stage uses it; in stages 5 and 6 also the fix card `fixing.card` and the fix cards that `fixing.kinds` borrows from). Do not open other stage files, with one exception: when the message answers a bundle or question sent from another stage (a resend), also open that stage's file for its "When the answer comes".
 7. Do the stage. Before setting a stage `done`, run its gate (`reference/rules.md`, "Stage gates") and write the result line in its evidence. Write `audit/progress.md` last.
-8. If the stage or page is done and `environment.subagent_tool` is `yes`, do not end the turn: go on as "Going on without `/clear`" below. Otherwise end the turn with exactly one of the following. A done phrase is the last line, even after a long summary; it may be translated into the user's language if `/clear` and the stage number or page id stay as they are. Tools read `audit/`, not this phrase.
+8. If the stage or page is done, `environment.subagent_tool` is `yes`, and this run was not itself started as a worker by "Going on without `/clear`", do not end the turn: go on as that section says. A worker never starts another worker: it ends with the done phrase or message below and returns. Otherwise end the turn with exactly one of the following. A done phrase is the last line, even after a long summary; it may be translated into the user's language if `/clear` and the stage number or page id stay as they are. Tools read `audit/`, not this phrase.
    - Stage done: "Stage N done. Run `/clear`, then run this skill again."
    - Part of a stage done (stage 4 page, stage 5 or 6 item batch): "Page <id> done. Run `/clear`, then run this skill again."
    - A person must answer: the bundle message, and nothing after it.
@@ -32,13 +32,18 @@ Reply in the language the user writes in. Inside `audit/`, write prose in that l
 
 ## Going on without `/clear`
 
-The person should not have to type `/clear` and run the skill again after every stage. When a stage or page is done and a subagent tool is available, run what comes next in a fresh subagent, one at a time, from this session:
+The person should not have to type `/clear` and run the skill again after every stage. When a stage or page is done and a subagent tool is available, the session the person talks to (the parent) runs what comes next in a fresh subagent (a worker), one at a time:
 
-- Brief it with only: "Run the ty-dolla-design skill in <repository path>, from `SKILL.md` step 1, for one stage or one page, then stop. Return: the stage or page done, the gate line, and the last message you would have shown the person, word for word." It reads `audit/` for everything else.
-- When it returns, check `audit/progress.md` yourself (the stage and `next` moved, the gate line is there). Say in one line what was done. Then start the next one the same way.
-- Stop and end the turn when the subagent's last message is a bundle, a question, a line the person must paste, or a stop: show that message word for word as your own last message, after at most one line of your own. The person answers here, and the next run starts from this session as usual.
-- A card whose "Who calls" is `person` cannot be run this way: end the turn with the done phrase as below.
-- With no subagent tool, or if a subagent fails twice, end the turn with the done phrase as below.
+- Brief it with only: "You are a worker of the ty-dolla-design skill. Run the skill in <repository path>, from `SKILL.md` step 1, for one stage, one page or one fixing batch, then stop and return; never start a worker yourself. Return: what was done, the gate line if a stage ended, and the path of the file in `audit/sent/` if you sent a message." It reads `audit/` for everything else.
+- When it returns, read only `stage:`, the current stage's status, `next`, and the last gate line in `audit/progress.md`. In this order:
+  1. A stage is `waiting-for-person`, or the worker stopped, or `next` asks the person to paste a line: end the turn. Show the latest file in `audit/sent/` for that bundle or question word for word (not the worker's summary), or the worker's stop message, or the paste line as the last line, after at most one line of your own. The person answers here; on the answer, run this skill here as usual (step 1), not in a worker.
+  2. Stage 7 is `done` or its final report was given: end the turn with that report.
+  3. Something moved (a stage became `done` with its gate line, a page became `checked` or `awaiting-answer`, an item changed status, or `next` changed): say in one line what was done and start the next worker.
+  4. Nothing moved: that worker failed. After two failed workers in a row, end the turn with the done phrase below.
+- `audit/fixing.txt` still there when a worker returns: start the next worker anyway; its resume check handles the marker. Never end the turn with that marker present without first doing so.
+- A card whose "Who calls" is `person` cannot be run in a worker: end the turn as step 8 says for a line to paste.
+- Workers do not change `environment` in `progress.md`; it describes the parent's session. A worker has no question tool, and needs none: questions go into bundles.
+- With no subagent tool, end the turn with the done phrase as step 8 says.
 
 ## Stages
 
