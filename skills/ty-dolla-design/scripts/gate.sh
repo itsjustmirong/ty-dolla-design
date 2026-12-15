@@ -215,6 +215,20 @@ check_findings() {
 # rounds together) names every finding ID of the ledger on its own (no
 # ranges), and each finding still "open" on a line that also says
 # not-asked-yet (reference/findings-format.md, "End states").
+# check_rechecks: if final-check.md uses "judge re-check <page>: done" lines (steps/7-final.md),
+# every page in progress.md has exactly one.
+check_rechecks() {
+  local F="$A/final-check.md" i id n
+  [ -f "$F" ] && [ -n "$flat" ] || return
+  grep -q '^judge re-check [^:]*: done' "$F" || return
+  for i in $(printf '%s\n' "$flat" | sed -n 's/^pages\.\([0-9]*\)\.[a-z_]*=.*/\1/p' | sort -un); do
+    id="$(pv "pages\\.$i\\.id")"
+    [ -n "$id" ] || continue
+    n="$(grep -c "^judge re-check $id: done" "$F")"
+    [ "$n" = 1 ] || fail "final-check.md: page $id has $n \"judge re-check $id: done\" lines, not 1"
+  done
+}
+
 check_report() {
   local files all f id st re
   files="$(ls "$A"/sent/bundle-3-*.md 2>/dev/null)"
@@ -497,6 +511,7 @@ case "$what" in
   7)
     check_progress
     [ -s "$A/final-check.md" ] || fail "$A/final-check.md is missing or empty"
+    check_rechecks
     check_findings
     check_report ;;
 esac
